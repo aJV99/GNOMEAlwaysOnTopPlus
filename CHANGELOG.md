@@ -53,6 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README now documents enabling the extension via `gnome-extensions enable …`.
 
 ### Fixed
+- Closing a pinned window with animations turned off no longer logs a GJS critical about an already disposed `St.Bin`. GNOME can destroy the window's actor, and the border with it, before the window reports itself closed; the border now forgets itself when that happens.
+- GNOME Shell shutting down with the extension enabled no longer logs GJS criticals about an already disposed `St.Icon`. The top bar destroys its buttons itself during shutdown; the extension now forgets the button when that happens instead of updating its icon.
 - The top bar button's click handler is now disconnected and its icon destroyed explicitly on disable, as the extensions.gnome.org static analyzer (Shexli) expects.
 - Border no longer persists on other workspaces after switching away from an always-on-top window.
 - `disable()` iterates a snapshot of tracked windows instead of mutating the map mid-iteration.
