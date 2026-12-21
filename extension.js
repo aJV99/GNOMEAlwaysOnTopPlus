@@ -331,6 +331,15 @@ export default class AlwaysOnTopIndicatorExtension extends Extension {
                 this._toggleFocusedWindow();
             return Clutter.EVENT_STOP;
         });
+        // The top bar destroys its buttons itself when the shell shuts down.
+        // Forget them then, so focus changes during shutdown leave them alone.
+        this._panelDestroyId = this._panelButton.connect('destroy', () => {
+            this._panelPressId = null;
+            this._panelDestroyId = null;
+            this._panelIcon = null;
+            this._panelButton = null;
+            this._panelIcons = null;
+        });
         Main.panel.addToStatusArea(
             this.uuid,
             this._panelButton,
@@ -344,6 +353,10 @@ export default class AlwaysOnTopIndicatorExtension extends Extension {
         if (this._panelPressId) {
             this._panelButton.disconnect(this._panelPressId);
             this._panelPressId = null;
+        }
+        if (this._panelDestroyId) {
+            this._panelButton.disconnect(this._panelDestroyId);
+            this._panelDestroyId = null;
         }
         // Icon first: destroying the button would dispose it as a child.
         this._panelIcon?.destroy();
@@ -496,15 +509,29 @@ export default class AlwaysOnTopIndicatorExtension extends Extension {
         const positionChangedId = metaWindow.connect('position-changed',
             () => this._applyGeometry(actor, metaWindow));
 
-        state.border = {actor, sizeChangedId, positionChangedId};
+        // Closing a window can destroy its actor, and the border with it,
+        // before the window reports itself unmanaged (it does with animations
+        // off). Forget the border then, so nothing touches it afterwards.
+        const destroyId = actor.connect('destroy', () => this._forgetBorder(metaWindow));
+
+        state.border = {actor, sizeChangedId, positionChangedId, destroyId};
     }
 
     _destroyBorder(metaWindow) {
+        // destroy() also unparents the actor from the window actor.
+        this._forgetBorder(metaWindow)?.destroy();
+    }
+
+    // Disconnects the border's handlers and drops it from the window's state.
+    // Returns the actor, which is still alive unless its own destroy signal
+    // led here.
+    _forgetBorder(metaWindow) {
         const state = this._windows.get(metaWindow);
         if (!state || !state.border)
-            return;
+            return null;
 
-        const {actor, sizeChangedId, positionChangedId} = state.border;
+        const {actor, sizeChangedId, positionChangedId, destroyId} = state.border;
+        state.border = null;
 
         try {
             metaWindow.disconnect(sizeChangedId);
@@ -512,14 +539,8 @@ export default class AlwaysOnTopIndicatorExtension extends Extension {
         try {
             metaWindow.disconnect(positionChangedId);
         } catch (_e) { /* gone */ }
+        actor.disconnect(destroyId);
 
-        // destroy() also unparents the actor from the window actor. If the
-        // window actor was already torn down (unmanaged), the child is gone
-        // with it, so guard against operating on a destroyed actor.
-        try {
-            actor.destroy();
-        } catch (_e) { /* already destroyed with its window actor */ }
-
-        state.border = null;
+        return actor;
     }
 }

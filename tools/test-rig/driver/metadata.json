@@ -1,0 +1,6 @@
+{
+    "uuid": "aot-rig-driver@ajv99.github.io",
+    "name": "Always On Top+ test driver",
+    "description": "Test rig only, never shipped: drives Always On Top+ inside a headless GNOME Shell and records what it sees.",
+    "shell-version": ["45", "46", "47", "48", "49", "50", "51", "52", "53"]
+}
