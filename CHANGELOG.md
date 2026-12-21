@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- GNOME 51 compatibility declared in `metadata.json` (supports Fedora 45).
 - A test rig in `tools/test-rig/` that runs the extension in a headless GNOME Shell inside rootless Podman, on any Fedora release from 39 (GNOME 45) up, and checks pinning, the border and its settings, the top bar button, disable and re-enable, and the logs. The README's Testing section explains how to run it.
 - Translations: Spanish, Brazilian Portuguese, French, Simplified Chinese and Russian, plus British English. The five non-English ones are machine translations aligned with GNOME's own terminology and have not been reviewed by native speakers.
 - Top bar button: a click pins or unpins the focused window, a middle-click toggles it on all workspaces, and a right-click opens preferences. On by default; can be turned off in preferences.

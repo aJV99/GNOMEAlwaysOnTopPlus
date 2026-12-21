@@ -42,8 +42,8 @@ make uninstall
 
 ## Requirements
 
-- GNOME Shell 45–50
-- Wayland (X11 also works on GNOME 45–49; GNOME 50 is Wayland-only)
+- GNOME Shell 45–51
+- Wayland (X11 also works on GNOME 45–49; GNOME 50 and 51 are Wayland-only)
 
 ## Roadmap
 
