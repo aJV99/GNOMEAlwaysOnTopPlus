@@ -1,0 +1,7 @@
+# Test rig for Always On Top+: a Fedora base with enough of GNOME to run
+# gnome-shell headless and open a GTK 4 window inside it.
+# Build with tools/test-rig/run.sh, which passes FEDORA (39-45, ...).
+ARG FEDORA=43
+FROM registry.fedoraproject.org/fedora:${FEDORA}
+RUN dnf -y install --setopt=install_weak_deps=False gnome-shell gjs gtk4 dbus-daemon mesa-dri-drivers glib2 adwaita-icon-theme procps-ng && dnf clean all
+CMD ["/bin/bash"]

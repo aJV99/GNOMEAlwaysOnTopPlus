@@ -95,6 +95,23 @@ make uninstall  # remove for the current user
 make clean      # remove build artifacts
 ```
 
+### Testing
+
+`tools/test-rig/run.sh` runs the extension in a headless GNOME Shell inside rootless Podman, one Fedora release at a time. Fedora 39 has GNOME 45, Fedora 40 has GNOME 46, and so on up to Fedora 45 with GNOME 51. The script packs the working tree with `make pack`, builds a `localhost/aot-rig:fNN` image from `tools/test-rig/Containerfile` if it doesn't exist yet, installs the zip in a container and tests it there. The host needs Podman, `make` and `gnome-extensions`.
+
+```bash
+tools/test-rig/run.sh 45                       # GNOME 51
+tools/test-rig/run.sh 39 40 41 42 43 44 45     # GNOME 45 to 51
+tools/test-rig/run.sh --zip some.zip 45        # test a zip you already have
+tools/test-rig/run.sh --animations 43          # with animations forced on
+```
+
+Each run enables the extension with `gnome-extensions enable`, opens two GTK 4 windows and checks the shortcut, the border and its settings, the top bar button's clicks, icons and placement, workspace switches, the overview, minimising, the all-workspaces option and the preferences window. It then disables and re-enables the extension and checks that it cleans up after itself and comes back. Any error or warning in the logs that mentions the extension fails the run, including ones logged while the shell shuts down. Results, logs and two screenshots go to `~/.cache/aot-rig/fNN/`, and the script exits non-zero if anything failed.
+
+The rig can't show how the border looks while a window animates, on a real GPU, on HiDPI or multiple monitors, or in an X11 session, so those still need a look on a desktop.
+
+The images take 1–3 GB each. Remove them with `podman rmi localhost/aot-rig:fNN` when you're done; the script rebuilds any that are missing.
+
 ### Translating
 
 Available: British English, Spanish, Brazilian Portuguese, French, Simplified Chinese and Russian. The non-English ones are machine translations that follow GNOME's own terminology and have not been reviewed by native speakers — corrections are welcome.
