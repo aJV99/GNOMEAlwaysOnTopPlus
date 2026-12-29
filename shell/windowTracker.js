@@ -48,11 +48,8 @@ export class WindowTracker extends EventEmitter {
             this
         );
 
-        for (const actor of global.get_window_actors()) {
-            const metaWindow = actor.meta_window;
-            if (metaWindow)
-                this._trackWindow(metaWindow);
-        }
+        for (const actor of global.get_window_actors())
+            this._trackWindow(actor.meta_window);
     }
 
     destroy() {
@@ -77,9 +74,7 @@ export class WindowTracker extends EventEmitter {
     }
 
     _trackWindow(metaWindow) {
-        if (!metaWindow || !SUPPORTED_WINDOW_TYPES.has(metaWindow.get_window_type()))
-            return;
-        if (this._windows.has(metaWindow))
+        if (!SUPPORTED_WINDOW_TYPES.has(metaWindow.get_window_type()))
             return;
 
         this._windows.set(metaWindow, new TrackedWindow(

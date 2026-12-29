@@ -13,7 +13,6 @@ const SHOW_KEY = 'show-panel-button';
 const POSITION_KEY = 'panel-button-position';
 const INDEX_KEY = 'panel-button-index';
 
-// Panel icon opacity while no pinnable window is focused.
 const NO_WINDOW_ICON_OPACITY = 110;
 
 export class PanelButton {
@@ -24,13 +23,11 @@ export class PanelButton {
 
         const iconDir = extension.dir.get_child('icons');
         const loadIcon = name => Gio.FileIcon.new(iconDir.get_child(`${name}-symbolic.svg`));
-        // Indexed by [pinned][on all workspaces].
         this._gicons = [
             [loadIcon('pin-off'), loadIcon('pin-off-everywhere')],
             [loadIcon('pin-on'), loadIcon('pin-on-everywhere')],
         ];
 
-        // Position and order only apply when the button is added, so rebuild it.
         const rebuild = () => {
             this._removeButton();
             this._addButton();
@@ -59,13 +56,12 @@ export class PanelButton {
 
         this._icon = new St.Icon({style_class: 'system-status-icon'});
 
-        // No menu: a click acts on the focused window directly.
         this._button = new PanelMenu.Button(0.5, this._extension.metadata.name, true);
         this._button.add_child(this._icon);
         this._button.connectObject(
             'button-press-event', (_actor, event) => this._onPressed(event.get_button()),
-            // The top bar destroys its buttons itself when the shell shuts down.
-            // Forget them then, so focus changes during shutdown leave them alone.
+            // The top bar destroys its buttons itself when the shell shuts down,
+            // and focus can still change after that.
             'destroy', () => {
                 this._disconnectSignals();
                 this._icon = null;
@@ -90,7 +86,6 @@ export class PanelButton {
             return;
 
         this._disconnectSignals();
-        // Icon first: destroying the button would dispose it as a child.
         this._icon.destroy();
         this._icon = null;
         this._button.destroy();
@@ -114,9 +109,6 @@ export class PanelButton {
     }
 
     _updateIcon() {
-        if (!this._icon)
-            return;
-
         const focusedWindow = this._windowTracker.focusedWindow;
         const pinned = focusedWindow?.pinned ?? false;
         const everywhere = focusedWindow?.onAllWorkspaces ?? false;

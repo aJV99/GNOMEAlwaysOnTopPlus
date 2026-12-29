@@ -41,7 +41,6 @@ export class TrackedWindow {
         this._removeBorder();
     }
 
-    // Hands the window back when the extension is disabled.
     release() {
         this.destroy();
         if (this._stuck)
@@ -64,7 +63,6 @@ export class TrackedWindow {
     }
 
     toggleOnAllWorkspaces() {
-        // A manual toggle takes the window out of the automatic option's hands.
         this._stuck = false;
         if (this.onAllWorkspaces)
             this._metaWindow.unstick();
@@ -78,7 +76,6 @@ export class TrackedWindow {
             this._metaWindow.stick();
             this._stuck = true;
         } else if (!want && this._stuck) {
-            // Only undo our own stick; a window the user made sticky stays so.
             this._metaWindow.unstick();
             this._stuck = false;
         }
@@ -92,25 +89,15 @@ export class TrackedWindow {
     }
 
     _shouldShowBorder() {
-        if (Main.overview.visible)
-            return false;
-        if (!this.pinned)
-            return false;
-        if (this._metaWindow.minimized)
-            return false;
-
-        const activeWs = global.workspace_manager.get_active_workspace();
-        const winWs = this._metaWindow.get_workspace();
-        if (winWs && winWs !== activeWs && !this.onAllWorkspaces)
-            return false;
-
-        return true;
+        const activeWorkspace = global.workspace_manager.get_active_workspace();
+        return this.pinned &&
+            !this._metaWindow.minimized &&
+            !Main.overview.visible &&
+            this._metaWindow.located_on_workspace(activeWorkspace);
     }
 
     _ensureBorder() {
-        if (this._border)
-            return;
-        if (!this._metaWindow.get_compositor_private())
+        if (this._border || !this._metaWindow.get_compositor_private())
             return;
 
         this._border = new WindowBorder(this._metaWindow, this._borderStyle, () => {

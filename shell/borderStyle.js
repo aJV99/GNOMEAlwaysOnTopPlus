@@ -12,8 +12,7 @@ import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
 const ACCENT_COLOR_KEY = 'accent-color';
 
-// GNOME 47+ accent-color enum values, mapped to their libadwaita standalone
-// hex values. Source: libadwaita src/stylesheet/_colors_public.scss.
+// GNOME 47+ accent colours, from libadwaita's src/stylesheet/_colors_public.scss.
 const GNOME_ACCENT_COLORS = {
     blue:   '#3584e4',
     teal:   '#2190a4',
@@ -30,7 +29,7 @@ const DEFAULT_COLOR_HEX = '#bd93f9';
 const HEX_COLOR_RE = /^#([0-9a-f]{6})$/i;
 
 function parseHexColor(hex) {
-    const match = HEX_COLOR_RE.exec(hex ?? '') ?? HEX_COLOR_RE.exec(DEFAULT_COLOR_HEX);
+    const match = HEX_COLOR_RE.exec(hex) ?? HEX_COLOR_RE.exec(DEFAULT_COLOR_HEX);
     const v = match[1];
     return {
         r: parseInt(v.substring(0, 2), 16),
@@ -57,7 +56,7 @@ export class BorderStyle extends EventEmitter {
 
         const ifaceSchema = Gio.SettingsSchemaSource.get_default()
             .lookup(INTERFACE_SCHEMA, true);
-        this._ifaceSettings = !!ifaceSchema && ifaceSchema.has_key(ACCENT_COLOR_KEY)
+        this._ifaceSettings = ifaceSchema.has_key(ACCENT_COLOR_KEY)
             ? new Gio.Settings({settings_schema: ifaceSchema})
             : null;
         this._ifaceSettings?.connectObject(`changed::${ACCENT_COLOR_KEY}`, emitChanged, this);
