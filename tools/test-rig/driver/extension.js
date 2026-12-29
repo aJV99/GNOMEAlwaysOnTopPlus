@@ -28,6 +28,7 @@ const ACCENT_RGB = {blue: '53, 132, 228', green: '58, 148, 74'};
 const FALLBACK_RGB = '189, 147, 249';
 
 const ACTIVE = ExtensionState.ACTIVE ?? ExtensionState.ENABLED;
+const INACTIVE = ExtensionState.INACTIVE ?? ExtensionState.DISABLED;
 
 const IFACE = `<node>
   <interface name="org.aotrig.Driver">
@@ -644,5 +645,17 @@ export default class AotRigDriver extends Extension {
         await this._shortcut();
         await this._expect(w1, () => w1.is_above() && this._border(w1),
             'window 1 left pinned for the shutdown check');
+
+        // Focus stays on the pinned window throughout, so the icon has to be
+        // right from the start instead of from the next focus change.
+        await this._settle();
+        Main.extensionManager.disableExtension(AOT_UUID);
+        await waitFor(() => this._ext().state === INACTIVE);
+        Main.extensionManager.enableExtension(AOT_UUID);
+        await waitFor(() => this._ext().state === ACTIVE);
+        this._check(global.display.focus_window === w1 && this._iconName() === 'pin-on' && this._icon().opacity === 255,
+            'icon is right as soon as the extension is enabled',
+            `${this._iconName()} ${this._icon()?.opacity} state=${this._ext().state} ${this._diag(w1)}`);
+        await waitFor(() => this._border(w1));
     }
 }
