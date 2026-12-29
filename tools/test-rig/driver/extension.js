@@ -191,13 +191,10 @@ export default class AotRigDriver extends Extension {
             .filter(c => c.get_name() === BORDER_NAME);
     }
 
-    // One line of state for failure details: what the extension's own
-    // border decision depends on.
+    // One line of state for failure details: what the border depends on.
     _diag(win) {
-        const ext = this._ext()?.stateObj;
         const wm = global.workspace_manager;
         return [
-            `overviewFlag=${ext?._overviewActive}`,
             `overviewVisible=${Main.overview.visible}`,
             `animating=${Main.overview.animationInProgress}`,
             `activeWs=${wm.get_active_workspace_index()}`,
@@ -206,7 +203,6 @@ export default class AotRigDriver extends Extension {
             `above=${win.is_above()}`,
             `minimized=${win.minimized}`,
             `actor=${!!win.get_compositor_private()}`,
-            `tracked=${ext?._windows?.has(win)}`,
             `focus=${global.display.focus_window?.get_title()}`,
             `modal=${Main.modalCount}`,
             `actionMode=${Main.actionMode}`,
@@ -299,8 +295,12 @@ export default class AotRigDriver extends Extension {
     _borderMatchesFrame(win, width) {
         const border = this._border(win);
         const frame = win.get_frame_rect();
+        const buffer = win.get_buffer_rect();
+        const [x, y] = border.get_position();
         const [w, h] = border.get_size();
-        return Math.abs(w - (frame.width + 2 * width)) < 1 &&
+        return Math.abs(x - (frame.x - buffer.x - width)) < 1 &&
+            Math.abs(y - (frame.y - buffer.y - width)) < 1 &&
+            Math.abs(w - (frame.width + 2 * width)) < 1 &&
             Math.abs(h - (frame.height + 2 * width)) < 1;
     }
 
@@ -421,6 +421,31 @@ export default class AotRigDriver extends Extension {
         this._check(await waitFor(() => this._border(w1)?.get_style().includes('border: 1px')),
             'border returns to the defaults after a reset');
 
+        const before = w1.get_frame_rect();
+        w1.move_resize_frame(true, before.x + 40, before.y + 30, before.width + 60, before.height + 50);
+        const resized = await waitFor(() => w1.get_frame_rect().width === before.width + 60);
+        this._check(resized && await waitFor(() => this._borderMatchesFrame(w1, 1)),
+            'border follows the window when it is moved and resized', `resized=${resized} ${this._diag(w1)}`);
+
+        // Start from red: the default border colour is also the fallback, so
+        // without this the check would pass whatever the extension did.
+        settings.set_boolean('use-accent-color', false);
+        settings.set_string('border-color', '#ff0000');
+        await waitFor(() => this._border(w1)?.get_style().includes('rgba(255, 0, 0, 1)'));
+        settings.set_string('border-color', 'not-a-colour');
+        this._check(await waitFor(() => this._border(w1)?.get_style().includes(`rgba(${FALLBACK_RGB}, 1)`)),
+            'a malformed border colour falls back to the default', this._border(w1)?.get_style());
+        settings.reset('border-color');
+        settings.reset('use-accent-color');
+
+        const buttonIndex = () => Main.panel._rightBox.get_children().indexOf(this._button()?.container);
+        settings.set_int('panel-button-index', 1);
+        this._check(await waitFor(() => buttonIndex() === 1),
+            'order setting moves the button within its section', `${buttonIndex()}`);
+        settings.reset('panel-button-index');
+        this._check(await waitFor(() => buttonIndex() === 0),
+            'resetting the order puts the button first again', `${buttonIndex()}`);
+
         // Workspaces, overview and minimise hide the border.
         const wm = global.workspace_manager;
         if (wm.n_workspaces < 2)
@@ -432,6 +457,16 @@ export default class AotRigDriver extends Extension {
         wm.get_workspace_by_index(0).activate(global.get_current_time());
         this._check(await waitFor(() => this._border(w1)), 'border returns on the window\'s workspace');
         await this._settle();
+
+        w1.change_workspace_by_index(1, false);
+        this._check(await waitFor(() => !this._border(w1)),
+            'border hides when its window moves to another workspace', this._diag(w1));
+        await this._settle();
+        w1.change_workspace_by_index(0, false);
+        this._check(await waitFor(() => this._border(w1)), 'border returns when its window moves back',
+            this._diag(w1));
+        await this._settle();
+        await this._focus(w1);
 
         // Let each overview animation finish before the next call: a hide()
         // sent while the overview is still opening can be dropped.
@@ -488,6 +523,21 @@ export default class AotRigDriver extends Extension {
         await this._expect(w1, () => !w1.is_above() && !w1.on_all_workspaces,
             'unpinning hands the window back to its own workspace');
         await this._settle();
+
+        await this._shortcut();
+        await waitFor(() => w1.is_above() && w1.on_all_workspaces);
+        await this._click(this._button(), Clutter.BUTTON_MIDDLE);
+        await this._expect(w1, () => w1.is_above() && !w1.on_all_workspaces,
+            'middle-click takes a pinned window off all workspaces while the option is on');
+        await this._click(this._button(), Clutter.BUTTON_MIDDLE);
+        await waitFor(() => w1.on_all_workspaces);
+        await this._shortcut();
+        await this._expect(w1, () => !w1.is_above() && w1.on_all_workspaces,
+            'after a manual toggle, unpinning leaves the window on all workspaces');
+        await this._click(this._button(), Clutter.BUTTON_MIDDLE);
+        await waitFor(() => !w1.on_all_workspaces);
+        await this._settle();
+
         await this._click(this._button(), Clutter.BUTTON_MIDDLE);
         await waitFor(() => w1.on_all_workspaces);
         await this._shortcut();
@@ -512,6 +562,19 @@ export default class AotRigDriver extends Extension {
         this._check(await waitFor(() => !this._button()), 'turning the button off removes it');
         settings.reset('show-panel-button');
         this._check(await waitFor(() => this._button()), 'turning it back on restores it');
+
+        w1.minimize();
+        w2.minimize();
+        await waitFor(() => !global.display.focus_window);
+        this._check(await waitFor(() => this._icon()?.opacity === 110), 'icon dims when no window is focused',
+            `${this._icon()?.opacity} ${this._diag(w1)}`);
+        await this._settle();
+        w1.unminimize();
+        w2.unminimize();
+        await this._settle();
+        await this._focus(w1);
+        this._check(await waitFor(() => this._icon()?.opacity === 255),
+            'icon brightens when a window is focused again', `${this._icon()?.opacity}`);
 
         // Leave a pinned, auto-stuck window for the disable step.
         await this._focus(w1);
