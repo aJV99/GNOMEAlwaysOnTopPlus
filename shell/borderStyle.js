@@ -2,6 +2,9 @@
 // Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
 // and can maintain this code.
 
+// Fork of "Always On Top Indicator" by perosredo
+// https://github.com/perosredo/gnome-always-on-top-indicator
+
 import Gio from 'gi://Gio';
 
 import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
