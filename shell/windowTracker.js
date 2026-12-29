@@ -29,22 +29,24 @@ export class WindowTracker extends EventEmitter {
         this._settings = settings;
         this._borderStyle = new BorderStyle(settings);
         this._windows = new Map();
-        this._unmanagedIds = new Map();
 
-        this._stickChangedId = settings.connect(`changed::${STICK_KEY}`, () => {
+        settings.connectObject(`changed::${STICK_KEY}`, () => {
             for (const trackedWindow of this._windows.values())
                 trackedWindow.syncOnAllWorkspaces();
-        });
-        this._windowCreatedId = global.display.connect(
-            'window-created',
-            (_display, metaWindow) => this._trackWindow(metaWindow)
+        }, this);
+        global.display.connectObject(
+            'window-created', (_display, metaWindow) => this._trackWindow(metaWindow),
+            this
         );
-        this._workspaceSwitchedId = global.workspace_manager.connect(
-            'workspace-switched',
-            () => this._syncBorders()
+        global.workspace_manager.connectObject(
+            'workspace-switched', () => this._syncBorders(),
+            this
         );
-        this._overviewShowingId = Main.overview.connect('showing', () => this._syncBorders());
-        this._overviewHiddenId = Main.overview.connect('hidden', () => this._syncBorders());
+        Main.overview.connectObject(
+            'showing', () => this._syncBorders(),
+            'hidden', () => this._syncBorders(),
+            this
+        );
 
         for (const actor of global.get_window_actors()) {
             const metaWindow = actor.meta_window;
@@ -54,14 +56,13 @@ export class WindowTracker extends EventEmitter {
     }
 
     destroy() {
-        this._settings.disconnect(this._stickChangedId);
-        global.display.disconnect(this._windowCreatedId);
-        global.workspace_manager.disconnect(this._workspaceSwitchedId);
-        Main.overview.disconnect(this._overviewShowingId);
-        Main.overview.disconnect(this._overviewHiddenId);
+        this._settings.disconnectObject(this);
+        global.display.disconnectObject(this);
+        global.workspace_manager.disconnectObject(this);
+        Main.overview.disconnectObject(this);
 
         for (const [metaWindow, trackedWindow] of this._windows) {
-            this._disconnectUnmanaged(metaWindow);
+            metaWindow.disconnectObject(this);
             trackedWindow.release();
         }
         this._windows.clear();
@@ -87,23 +88,13 @@ export class WindowTracker extends EventEmitter {
             this._borderStyle,
             () => this.emit('window-changed')
         ));
-        this._unmanagedIds.set(metaWindow,
-            metaWindow.connect('unmanaged', () => this._untrackWindow(metaWindow)));
+        metaWindow.connectObject('unmanaged', () => this._untrackWindow(metaWindow), this);
     }
 
     _untrackWindow(metaWindow) {
-        this._disconnectUnmanaged(metaWindow);
+        metaWindow.disconnectObject(this);
         this._windows.get(metaWindow).destroy();
         this._windows.delete(metaWindow);
-    }
-
-    _disconnectUnmanaged(metaWindow) {
-        try {
-            metaWindow.disconnect(this._unmanagedIds.get(metaWindow));
-        } catch (_e) {
-            // window may already be destroyed
-        }
-        this._unmanagedIds.delete(metaWindow);
     }
 
     _syncBorders() {

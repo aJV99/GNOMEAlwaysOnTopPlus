@@ -11,13 +11,6 @@ import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 
 const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
 const ACCENT_COLOR_KEY = 'accent-color';
-const BORDER_KEYS = [
-    'border-thickness',
-    'border-opacity',
-    'corner-radius',
-    'use-accent-color',
-    'border-color',
-];
 
 // GNOME 47+ accent-color enum values, mapped to their libadwaita standalone
 // hex values. Source: libadwaita src/stylesheet/_colors_public.scss.
@@ -50,33 +43,31 @@ export class BorderStyle extends EventEmitter {
     constructor(settings) {
         super();
 
+        const emitChanged = () => this.emit('changed');
+
         this._settings = settings;
-        this._settingsChangedIds = BORDER_KEYS.map(key =>
-            this._settings.connect(`changed::${key}`, () => this.emit('changed')));
+        this._settings.connectObject(
+            'changed::border-thickness', emitChanged,
+            'changed::border-opacity', emitChanged,
+            'changed::corner-radius', emitChanged,
+            'changed::use-accent-color', emitChanged,
+            'changed::border-color', emitChanged,
+            this
+        );
 
         const ifaceSchema = Gio.SettingsSchemaSource.get_default()
             .lookup(INTERFACE_SCHEMA, true);
         this._ifaceSettings = !!ifaceSchema && ifaceSchema.has_key(ACCENT_COLOR_KEY)
             ? new Gio.Settings({settings_schema: ifaceSchema})
             : null;
-        if (this._ifaceSettings) {
-            this._ifaceChangedId = this._ifaceSettings.connect(
-                `changed::${ACCENT_COLOR_KEY}`,
-                () => this.emit('changed')
-            );
-        }
+        this._ifaceSettings?.connectObject(`changed::${ACCENT_COLOR_KEY}`, emitChanged, this);
     }
 
     destroy() {
-        for (const id of this._settingsChangedIds)
-            this._settings.disconnect(id);
-        this._settingsChangedIds = [];
+        this._settings.disconnectObject(this);
         this._settings = null;
 
-        if (this._ifaceChangedId) {
-            this._ifaceSettings.disconnect(this._ifaceChangedId);
-            this._ifaceChangedId = null;
-        }
+        this._ifaceSettings?.disconnectObject(this);
         this._ifaceSettings = null;
     }
 

@@ -30,30 +30,22 @@ export class PanelButton {
             [loadIcon('pin-on'), loadIcon('pin-on-everywhere')],
         ];
 
-        this._settingsChangedIds = [SHOW_KEY, POSITION_KEY, INDEX_KEY]
-            .map(key => settings.connect(`changed::${key}`, () => {
-                // Position and order only apply when the button is added, so rebuild it.
-                this._removeButton();
-                this._addButton();
-            }));
-        this._focusWindowId = global.display.connect(
-            'notify::focus-window',
-            () => this._updateIcon()
-        );
-        this._windowChangedId = windowTracker.connect(
-            'window-changed',
-            () => this._updateIcon()
+        // Position and order only apply when the button is added, so rebuild it.
+        const rebuild = () => {
+            this._removeButton();
+            this._addButton();
+        };
+        settings.connectObject(
+            `changed::${SHOW_KEY}`, rebuild,
+            `changed::${POSITION_KEY}`, rebuild,
+            `changed::${INDEX_KEY}`, rebuild,
+            this
         );
         this._addButton();
     }
 
     destroy() {
-        for (const id of this._settingsChangedIds)
-            this._settings.disconnect(id);
-        this._settingsChangedIds = [];
-        global.display.disconnect(this._focusWindowId);
-        this._windowTracker.disconnect(this._windowChangedId);
-
+        this._settings.disconnectObject(this);
         this._removeButton();
         this._gicons = null;
         this._windowTracker = null;
@@ -70,24 +62,20 @@ export class PanelButton {
         // No menu: a click acts on the focused window directly.
         this._button = new PanelMenu.Button(0.5, this._extension.metadata.name, true);
         this._button.add_child(this._icon);
-        this._pressId = this._button.connect('button-press-event', (_actor, event) => {
-            const button = event.get_button();
-            if (button === Clutter.BUTTON_SECONDARY)
-                this._extension.openPreferences();
-            else if (button === Clutter.BUTTON_MIDDLE)
-                this._windowTracker.focusedWindow?.toggleOnAllWorkspaces();
-            else
-                this._windowTracker.focusedWindow?.togglePinned();
-            return Clutter.EVENT_STOP;
-        });
-        // The top bar destroys its buttons itself when the shell shuts down.
-        // Forget them then, so focus changes during shutdown leave them alone.
-        this._destroyId = this._button.connect('destroy', () => {
-            this._pressId = null;
-            this._destroyId = null;
-            this._icon = null;
-            this._button = null;
-        });
+        this._button.connectObject(
+            'button-press-event', (_actor, event) => this._onPressed(event.get_button()),
+            // The top bar destroys its buttons itself when the shell shuts down.
+            // Forget them then, so focus changes during shutdown leave them alone.
+            'destroy', () => {
+                this._disconnectSignals();
+                this._icon = null;
+                this._button = null;
+            },
+            this
+        );
+        global.display.connectObject('notify::focus-window', () => this._updateIcon(), this);
+        this._windowTracker.connectObject('window-changed', () => this._updateIcon(), this);
+
         Main.panel.addToStatusArea(
             this._extension.uuid,
             this._button,
@@ -101,15 +89,28 @@ export class PanelButton {
         if (!this._button)
             return;
 
-        this._button.disconnect(this._pressId);
-        this._pressId = null;
-        this._button.disconnect(this._destroyId);
-        this._destroyId = null;
+        this._disconnectSignals();
         // Icon first: destroying the button would dispose it as a child.
         this._icon.destroy();
         this._icon = null;
         this._button.destroy();
         this._button = null;
+    }
+
+    _disconnectSignals() {
+        global.display.disconnectObject(this);
+        this._windowTracker.disconnectObject(this);
+        this._button.disconnectObject(this);
+    }
+
+    _onPressed(button) {
+        if (button === Clutter.BUTTON_SECONDARY)
+            this._extension.openPreferences();
+        else if (button === Clutter.BUTTON_MIDDLE)
+            this._windowTracker.focusedWindow?.toggleOnAllWorkspaces();
+        else
+            this._windowTracker.focusedWindow?.togglePinned();
+        return Clutter.EVENT_STOP;
     }
 
     _updateIcon() {

@@ -20,30 +20,24 @@ export class TrackedWindow {
         // True only while this extension is what put the window on all workspaces.
         this._stuck = false;
 
-        this._handlers = {
-            above: metaWindow.connect('notify::above', () => {
+        metaWindow.connectObject(
+            'notify::above', () => {
                 this.syncOnAllWorkspaces();
                 this.syncBorder();
                 onChanged();
-            }),
-            minimized: metaWindow.connect('notify::minimized', () => this.syncBorder()),
-            workspace: metaWindow.connect('workspace-changed', () => this.syncBorder()),
-            sticky: metaWindow.connect('notify::on-all-workspaces', () => onChanged()),
-        };
+            },
+            'notify::minimized', () => this.syncBorder(),
+            'workspace-changed', () => this.syncBorder(),
+            'notify::on-all-workspaces', () => onChanged(),
+            this
+        );
 
         this.syncOnAllWorkspaces();
         this.syncBorder();
     }
 
     destroy() {
-        for (const id of Object.values(this._handlers)) {
-            try {
-                this._metaWindow.disconnect(id);
-            } catch (_e) {
-                // window may already be destroyed
-            }
-        }
-
+        this._metaWindow.disconnectObject(this);
         this._removeBorder();
     }
 

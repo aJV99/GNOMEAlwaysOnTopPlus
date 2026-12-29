@@ -28,20 +28,23 @@ export class WindowBorder {
         metaWindow.get_compositor_private().add_child(this._actor);
         this._applyGeometry();
 
-        this._sizeChangedId = metaWindow.connect('size-changed', () => this._applyGeometry());
-        this._positionChangedId = metaWindow.connect('position-changed', () => this._applyGeometry());
-        this._styleChangedId = borderStyle.connect('changed', () => {
+        metaWindow.connectObject(
+            'size-changed', () => this._applyGeometry(),
+            'position-changed', () => this._applyGeometry(),
+            this
+        );
+        borderStyle.connectObject('changed', () => {
             this._actor.set_style(this._borderStyle.css);
             this._applyGeometry();
-        });
+        }, this);
 
         // Closing a window can destroy its actor, and the border with it,
         // before the window reports itself unmanaged (it does with animations
         // off). Forget the border then, so nothing touches it afterwards.
-        this._destroyId = this._actor.connect('destroy', () => {
+        this._actor.connectObject('destroy', () => {
             this._disconnectSignals();
             onDestroyed();
-        });
+        }, this);
     }
 
     destroy() {
@@ -51,14 +54,9 @@ export class WindowBorder {
     }
 
     _disconnectSignals() {
-        try {
-            this._metaWindow.disconnect(this._sizeChangedId);
-        } catch (_e) { /* gone */ }
-        try {
-            this._metaWindow.disconnect(this._positionChangedId);
-        } catch (_e) { /* gone */ }
-        this._borderStyle.disconnect(this._styleChangedId);
-        this._actor.disconnect(this._destroyId);
+        this._metaWindow.disconnectObject(this);
+        this._borderStyle.disconnectObject(this);
+        this._actor.disconnectObject(this);
     }
 
     _applyGeometry() {
