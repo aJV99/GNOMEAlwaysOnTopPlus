@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Borders hide while the Activities overview is open and restore when it closes.
 
 ### Changed
+- `extension.js` is now a small entry point; the border, window tracking and top bar button live in their own modules under `shell/`, and each cleans up after itself.
 - The repository is now `aJV99/GNOMEAlwaysOnTopPlus`; the extension's `url` and the README clone instructions point there.
 - Interface text now uses one spelling throughout (US English, the GNOME convention for source strings); British spellings are provided by the `en_GB` translation.
 - Preferences: the "Shortcut" group is now "Pinning" and also holds the top bar button and all-workspaces switches.
@@ -54,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README now documents enabling the extension via `gnome-extensions enable …`.
 
 ### Fixed
+- The top bar icon is right as soon as the extension is enabled; it used to show the focused window as unpinned until focus or its pinned state changed.
 - Closing a pinned window with animations turned off no longer logs a GJS critical about an already disposed `St.Bin`. GNOME can destroy the window's actor, and the border with it, before the window reports itself closed; the border now forgets itself when that happens.
 - GNOME Shell shutting down with the extension enabled no longer logs GJS criticals about an already disposed `St.Icon`. The top bar destroys its buttons itself during shutdown; the extension now forgets the button when that happens instead of updating its icon.
 - The top bar button's click handler is now disconnected and its icon destroyed explicitly on disable, as the extensions.gnome.org static analyzer (Shexli) expects.
