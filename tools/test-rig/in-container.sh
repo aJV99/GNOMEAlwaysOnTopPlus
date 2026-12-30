@@ -4,7 +4,8 @@
 #
 # It starts GNOME Shell headless on a virtual monitor, installs the extension
 # and the test driver, opens two GTK 4 windows, then enables, exercises,
-# disables and re-enables the extension. Results go to /work/results.txt,
+# disables and re-enables the extension. Last, it opens windows with known
+# corners for the border to match. Results go to /work/results.txt,
 # the shell's log to /work/shell.log, and a one-line summary to
 # /work/summary.txt.
 
@@ -196,6 +197,10 @@ else
     record FAIL "gnome-extensions enable again: State is ACTIVE" "State: $(ext_state "$UUID")"
 fi
 driver reenabled
+
+gjs -m "$W/rig/corners.js" square round uneven seethrough huge >> "$W/windows.log" 2>&1 &
+WINDOW_PIDS+=($!)
+driver corners
 
 if wait_state "$UUID" '^(ACTIVE|ENABLED)$' 10; then
     record PASS "gnome-extensions info at the end: State is $state"

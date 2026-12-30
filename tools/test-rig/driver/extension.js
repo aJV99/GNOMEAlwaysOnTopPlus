@@ -9,6 +9,7 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Clutter from 'gi://Clutter';
+import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -123,6 +124,9 @@ export default class AotRigDriver extends Extension {
             break;
         case 'reenabled':
             await this._stepReenabled();
+            break;
+        case 'corners':
+            await this._stepCorners();
             break;
         default:
             this._record(false, `unknown step ${step}`);
@@ -305,6 +309,52 @@ export default class AotRigDriver extends Extension {
             Math.abs(h - (frame.height + 2 * width)) < 1;
     }
 
+    // Top left, top right, bottom right, bottom left, as in CSS.
+    _borderRadii(win) {
+        const node = this._border(win).get_theme_node();
+        return [St.Corner.TOPLEFT, St.Corner.TOPRIGHT, St.Corner.BOTTOMRIGHT, St.Corner.BOTTOMLEFT]
+            .map(corner => node.get_border_radius(corner));
+    }
+
+    async _checkRadii(win, expected, name) {
+        const ok = await waitFor(() => this._borderRadii(win)
+            .every((radius, i) => Math.abs(radius - expected[i]) <= 1));
+        this._record(ok, name, `radii=${this._borderRadii(win)} expected=${expected}${ok ? '' : ` ${this._diag(win)}`}`);
+    }
+
+    // Holds back the results of the next corner measurement, which reads four
+    // corners, so a check can do something while it is still running.
+    _delayNextMeasurement(ms) {
+        const read = Shell.Screenshot.composite_to_stream;
+        let left = 4;
+        Shell.Screenshot.composite_to_stream = async (...args) => {
+            if (--left === 0)
+                Shell.Screenshot.composite_to_stream = read;
+            const pixbuf = await read.apply(Shell.Screenshot, args);
+            await sleep(ms);
+            return pixbuf;
+        };
+    }
+
+    // Opens a round window and pins it the first time it gets a size, which is
+    // the last sign of it before it draws.
+    _openPinned() {
+        return new Promise(resolve => {
+            const createdId = global.display.connect('window-created', (_display, win) => {
+                global.display.disconnect(createdId);
+                const sizeId = win.connect('size-changed', () => {
+                    win.disconnect(sizeId);
+                    const drawn = !!win.get_compositor_private().get_texture()?.get_texture();
+                    win.make_above();
+                    resolve([win, drawn]);
+                });
+            });
+            const launcher = new Gio.SubprocessLauncher();
+            launcher.setenv('GSK_RENDERER', 'cairo', true);
+            launcher.spawnv(['gjs', '-m', `${this._out}/rig/corners.js`, 'early']);
+        });
+    }
+
     async _screenshot(name) {
         try {
             const path = `${this._out}/${name}.png`;
@@ -356,6 +406,8 @@ export default class AotRigDriver extends Extension {
             return;
         const {w1, w2} = wins;
         const settings = this._settings();
+        // This step checks the fixed radius; the corners step checks matching.
+        settings.set_boolean('match-window-corners', false);
 
         // Initial state.
         this._check(!w1.is_above() && !this._border(w1), 'unpinned window has no border');
@@ -658,5 +710,136 @@ export default class AotRigDriver extends Extension {
             `${this._iconName()} ${this._icon()?.opacity} state=${this._ext().state} ${this._diag(w1)}`);
         this._check(await waitFor(() => this._border(w1)),
             'border is back as soon as the extension is enabled again', this._diag(w1));
+    }
+
+    async _stepCorners() {
+        const settings = this._settings();
+        settings.reset('match-window-corners');
+        const names = ['square', 'round', 'uneven', 'seethrough', 'huge'];
+        const mapped = await waitFor(() => names.every(name => this._window(`AOT Corner ${name}`)), 20000);
+        if (!this._check(mapped, 'the windows with known corners are mapped'))
+            return;
+        const [square, round, uneven, seethrough, huge] = names.map(name => this._window(`AOT Corner ${name}`));
+        await this._settle();
+
+        for (const win of [square, round, uneven, seethrough, huge])
+            win.make_above();
+        await this._checkRadii(square, [0, 0, 0, 0], 'border matches a square window');
+        await this._checkRadii(round, [13, 13, 13, 13], 'border matches a round window');
+        await this._checkRadii(uneven, [21, 11, 6, 0], 'border matches uneven corners');
+        await this._checkRadii(seethrough, [13, 13, 13, 13], 'border matches a see-through window');
+        // The fixed radius is also what a border starts with, so wait for it to
+        // be shown, which happens once the corners have been read.
+        await waitFor(() => this._border(huge).visible);
+        await this._checkRadii(huge, [16, 16, 16, 16], "border uses the fixed radius when corners can't be measured");
+
+        const [early, drawn] = await this._openPinned();
+        // Some versions give a window its size and its first drawing together, so
+        // there it has already been drawn by now.
+        this._record(true, 'a window is pinned as soon as it has a size', `drawn=${drawn}`);
+        await waitFor(() => this._border(early));
+        await this._checkRadii(early, [13, 13, 13, 13], 'border matches a window pinned as soon as it has a size');
+        early.delete(global.get_current_time());
+
+        // GNOME 49 took the flags argument away along with get_maximized().
+        const flags = round.get_maximized ? [Meta.MaximizeFlags.BOTH] : [];
+        round.maximize(...flags);
+        await this._checkRadii(round, [0, 0, 0, 0], 'border turns square when the window is maximized');
+        await this._settle();
+        round.unmaximize(...flags);
+        await this._checkRadii(round, [13, 13, 13, 13], 'border is round again when it is restored');
+        await this._settle();
+
+        round.minimize();
+        await waitFor(() => !this._border(round));
+        await this._settle();
+        round.unminimize();
+        await waitFor(() => this._border(round)?.visible);
+        await this._checkRadii(round, [13, 13, 13, 13], 'border still matches after the window was minimized');
+        await this._settle();
+
+        settings.set_double('border-thickness', 10);
+        const frame = round.get_frame_rect();
+        round.move_resize_frame(true, frame.x, frame.y, frame.width + 40, frame.height + 40);
+        await waitFor(() => round.get_frame_rect().width === frame.width + 40);
+        // Long enough for the new size to have been measured.
+        await sleep(500);
+        await this._checkRadii(round, [22, 22, 22, 22], "a thick border doesn't change the measured corners");
+        settings.reset('border-thickness');
+
+        settings.set_boolean('match-window-corners', false);
+        await this._checkRadii(round, [16, 16, 16, 16], 'turning matching off uses the fixed radius');
+        settings.reset('match-window-corners');
+        await this._checkRadii(round, [13, 13, 13, 13], 'turning it back on matches again');
+
+        round.unmake_above();
+        this._delayNextMeasurement(1000);
+        round.make_above();
+        const hidden = !this._border(round).visible;
+        settings.set_boolean('match-window-corners', false);
+        this._check(hidden && await waitFor(() => this._border(round).visible, 500),
+            'turning matching off while the corners are being read shows the border', `hidden=${hidden}`);
+        await sleep(1500);
+        await this._checkRadii(round, [16, 16, 16, 16], 'corners read after matching was turned off are ignored');
+        settings.reset('match-window-corners');
+        await this._checkRadii(round, [13, 13, 13, 13], 'matching works again after that');
+
+        // Stand-ins for apps that draw in several layers, which GTK can't do here.
+        const frameRect = round.get_frame_rect();
+        const bufferRect = round.get_buffer_rect();
+        for (const [name, method, rect] of [
+            ['a window larger than its main layer', 'get_frame_rect', frameRect],
+            ['a window with a single pixel in its main layer', 'get_buffer_rect', bufferRect],
+        ]) {
+            round.unmake_above();
+            rect.width *= method === 'get_frame_rect' ? 2 : 1000;
+            round[method] = () => rect;
+            round.make_above();
+            this._check(await waitFor(() => this._border(round).visible), `${name} still gets a border`);
+            await this._checkRadii(round, [16, 16, 16, 16], `${name} uses the fixed radius`);
+            delete round[method];
+        }
+
+        // The first measurement finds round corners but ends last.
+        round.unmake_above();
+        this._delayNextMeasurement(2000);
+        round.make_above();
+        round.maximize(...flags);
+        await waitFor(() => this._border(round).visible);
+        await sleep(2500);
+        await this._checkRadii(round, [0, 0, 0, 0], "a late measurement doesn't replace a newer one");
+        round.unmaximize(...flags);
+        await this._checkRadii(round, [13, 13, 13, 13], 'border is round again after that');
+        await this._settle();
+
+        const w1 = this._window(WINDOW_1);
+        const pinned = [square, round, uneven, seethrough, huge, w1];
+        this._check(await waitFor(() => pinned.every(win => this._border(win)?.visible)),
+            'border is visible after measuring', pinned.map(win => this._border(win)?.visible).join());
+        await this._screenshot('screenshot-corners');
+
+        // Nothing waits after make_above() here, so each border goes while its
+        // corners are still being read. The log check finds any error. The
+        // extension is called directly because GNOME disables it a moment later.
+        for (const win of [square, round, uneven]) {
+            win.unmake_above();
+            win.make_above();
+        }
+        square.unmake_above();
+        uneven.delete(global.get_current_time());
+        const {stateObj} = this._ext();
+        stateObj.disable();
+        const removed = this._allBorders().length === 0;
+        await sleep(500);
+        stateObj.enable();
+        const closed = await waitFor(() => !this._window('AOT Corner uneven'));
+        this._check(removed && closed && !this._border(square) && this._border(round),
+            'unpinning, closing and disabling right after pinning is safe', `removed=${removed} closed=${closed}`);
+
+        for (const win of [square, round, seethrough, huge])
+            win.delete(global.get_current_time());
+        await waitFor(() => !names.some(name => this._window(`AOT Corner ${name}`)));
+        this._check(await waitFor(() => w1.is_above() && this._border(w1)?.visible),
+            'window 1 left pinned with a matched border for the shutdown check', this._diag(w1));
     }
 }
