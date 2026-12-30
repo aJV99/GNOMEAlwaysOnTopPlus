@@ -13,7 +13,8 @@ GNOME Shell extension that pins windows always-on-top and draws a coloured borde
 - Choose which part of the top bar the button sits in, and its order there
 - Optionally keep pinned windows on all workspaces automatically
 - Border colour follows the GNOME accent colour (GNOME 47+), or pick your own
-- Configurable thickness (0.25–10 px), opacity, and corner radius (0–20 px)
+- Border follows each window's own corners, or a fixed radius (0–20 px) you set
+- Configurable thickness (0.25–10 px) and opacity
 - Everything lives in the preferences dialog — no config files to touch
 
 ## Installation
@@ -61,7 +62,7 @@ This fork is actively adopting the upstream project, fixing known bugs, and targ
 
 ### Phase 2 — Features ✅
 - Real GNOME accent-color integration (GNOME 47+)
-- Configurable colour, opacity, and corner radius
+- Configurable colour, opacity, and corner radius, with borders that match each window's own corners
 - Reparent the border onto the window actor so it tracks and animates with its window
 - Move inline styles into a proper stylesheet
 
@@ -106,7 +107,7 @@ tools/test-rig/run.sh --zip some.zip 45        # test a zip you already have
 tools/test-rig/run.sh --animations 43          # with animations forced on
 ```
 
-Each run enables the extension with `gnome-extensions enable`, opens two GTK 4 windows and checks the shortcut, the border and its settings, the top bar button's clicks, icons and placement, workspace switches, the overview, minimising, the all-workspaces option and the preferences window. It then disables and re-enables the extension and checks that it cleans up after itself and comes back. Any error or warning in the logs that mentions the extension fails the run, including ones logged while the shell shuts down. Results, logs and two screenshots go to `~/.cache/aot-rig/fNN/`, and the script exits non-zero if anything failed.
+Each run enables the extension with `gnome-extensions enable`, opens two GTK 4 windows and checks the shortcut, the border and its settings, the top bar button's clicks, icons and placement, workspace switches, the overview, minimising, the all-workspaces option and the preferences window. It then disables and re-enables the extension and checks that it cleans up after itself and comes back, and opens windows with known corner radii to check that the border matches them. Any error or warning in the logs that mentions the extension fails the run, including ones logged while the shell shuts down. Results, logs and three screenshots go to `~/.cache/aot-rig/fNN/`, and the script exits non-zero if anything failed.
 
 The rig can't show how the border looks while a window animates, on a real GPU, on HiDPI or multiple monitors, or in an X11 session, so those still need a look on a desktop.
 

@@ -27,8 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Borders now apply to dialog, modal dialog, and utility windows in addition to normal windows.
 - Border visibility reacts to workspace switches and to the window changing workspace.
 - Borders hide while the Activities overview is open and restore when it closes.
+- "Match Window Corners" switch in preferences (on by default): the border measures each window's corners when it is pinned and after it is resized, maximised or restored, and follows them.
 
 ### Changed
+- Borders now follow each window's own corners by default; a saved Corner Radius applies only when "Match Window Corners" is off, or when a window can't be measured.
 - `extension.js` is now a small entry point; the border, window tracking and top bar button live in their own modules under `shell/`, and each cleans up after itself.
 - The repository is now `aJV99/GNOMEAlwaysOnTopPlus`; the extension's `url` and the README clone instructions point there.
 - Interface text now uses one spelling throughout (US English, the GNOME convention for source strings); British spellings are provided by the `en_GB` translation.
