@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: always-on-top-indicator@ajv99.github.io\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-08 01:15+0100\n"
+"POT-Creation-Date: 2026-10-08 03:17+0300\n"
 "PO-Revision-Date: 2026-10-08 00:00+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -64,42 +64,50 @@ msgid "0 (transparent) to 1 (fully opaque)"
 msgstr "De 0 (transparente) a 1 (totalmente opaco)"
 
 #: prefs.js:124
+msgid "Match Window Corners"
+msgstr "Ajustar a las esquinas de la ventana"
+
+#: prefs.js:125
+msgid "Follow each window's own corner rounding"
+msgstr "Sigue el redondeo de las esquinas de cada ventana"
+
+#: prefs.js:132
 msgid "Corner Radius"
 msgstr "Radio de las esquinas"
 
-#: prefs.js:125
+#: prefs.js:133
 msgid "Corner rounding in pixels"
 msgstr "Redondeo de las esquinas en píxeles"
 
-#: prefs.js:140
+#: prefs.js:150
 msgid "Pinning"
 msgstr "Fijar ventanas"
 
-#: prefs.js:141
+#: prefs.js:151
 msgid "Pin or unpin the focused window"
 msgstr "Fijar o dejar de fijar la ventana activa"
 
-#: prefs.js:146
+#: prefs.js:156
 msgid "Disabled"
 msgstr "Desactivado"
 
-#: prefs.js:159
+#: prefs.js:169
 msgid "Reset to default"
 msgstr "Restablecer el valor predeterminado"
 
-#: prefs.js:166
+#: prefs.js:176
 msgid "Toggle Always on Top"
 msgstr "Activar o desactivar «Siempre encima»"
 
-#: prefs.js:167
+#: prefs.js:177
 msgid "Click to set a new shortcut"
 msgstr "Pulse para establecer un atajo nuevo"
 
-#: prefs.js:176
+#: prefs.js:186
 msgid "Top Bar Button"
 msgstr "Botón de la barra superior"
 
-#: prefs.js:177
+#: prefs.js:187
 msgid ""
 "Click pins or unpins, middle-click toggles all workspaces, right-click opens "
 "these settings"
@@ -107,46 +115,46 @@ msgstr ""
 "Pulsar fija o deja de fijar; la pulsación central alterna entre todas las "
 "áreas de trabajo; la pulsación derecha abre esta configuración"
 
-#: prefs.js:186
+#: prefs.js:196
 msgid "Position"
 msgstr "Posición"
 
-#: prefs.js:187
+#: prefs.js:197
 msgid "Left"
 msgstr "Izquierda"
 
-#: prefs.js:187
+#: prefs.js:197
 msgid "Center"
 msgstr "Centro"
 
-#: prefs.js:187
+#: prefs.js:197
 msgid "Right"
 msgstr "Derecha"
 
-#: prefs.js:196
+#: prefs.js:206
 msgid "Order"
 msgstr "Orden"
 
-#: prefs.js:197
+#: prefs.js:207
 msgid "Place among the other items there; 0 is first"
 msgstr "Lugar entre los demás elementos de esa zona; 0 es el primero"
 
-#: prefs.js:209
+#: prefs.js:219
 msgid "Show on All Workspaces"
 msgstr "Mostrar en todas las áreas de trabajo"
 
-#: prefs.js:210
+#: prefs.js:220
 msgid "Pinned windows follow you across workspaces"
 msgstr "Las ventanas fijadas le siguen por las áreas de trabajo"
 
-#: prefs.js:221
+#: prefs.js:231
 msgid "Press a Shortcut"
 msgstr "Pulse un atajo"
 
-#: prefs.js:222
+#: prefs.js:232
 msgid "Esc to cancel, Backspace to disable"
 msgstr "Esc para cancelar, Retroceso para desactivar"
 
-#: prefs.js:228
+#: prefs.js:238
 msgid "Set Shortcut"
 msgstr "Establecer atajo"

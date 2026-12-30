@@ -23,10 +23,15 @@
       <description>Border opacity from 0.0 (transparent) to 1.0 (fully opaque).</description>
       <range min="0.0" max="1.0"/>
     </key>
+    <key name="match-window-corners" type="b">
+      <default>true</default>
+      <summary>Match window corners</summary>
+      <description>When enabled, each border follows its window's own corner rounding.</description>
+    </key>
     <key name="corner-radius" type="d">
       <default>16.0</default>
       <summary>Corner radius</summary>
-      <description>Corner radius of the border in pixels.</description>
+      <description>Corner radius of the border in pixels. Used when "Match window corners" is off or a window's corners can't be measured.</description>
       <range min="0.0" max="20.0"/>
     </key>
     <key name="toggle-always-on-top" type="as">

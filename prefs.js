@@ -120,6 +120,14 @@ export default class AlwaysOnTopIndicatorPreferences extends ExtensionPreference
         settings.bind('border-opacity', opacityRow, 'value',
             Gio.SettingsBindFlags.DEFAULT);
 
+        const matchRow = new Adw.SwitchRow({
+            title: _('Match Window Corners'),
+            subtitle: _("Follow each window's own corner rounding"),
+        });
+        group.add(matchRow);
+        settings.bind('match-window-corners', matchRow, 'active',
+            Gio.SettingsBindFlags.DEFAULT);
+
         const radiusRow = new Adw.SpinRow({
             title: _('Corner Radius'),
             subtitle: _('Corner rounding in pixels'),
@@ -135,6 +143,8 @@ export default class AlwaysOnTopIndicatorPreferences extends ExtensionPreference
         group.add(radiusRow);
         settings.bind('corner-radius', radiusRow, 'value',
             Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('match-window-corners', radiusRow, 'visible',
+            Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
 
         const pinGroup = new Adw.PreferencesGroup({
             title: _('Pinning'),

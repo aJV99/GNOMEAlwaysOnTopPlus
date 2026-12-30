@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: always-on-top-indicator@ajv99.github.io\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-08 01:15+0100\n"
+"POT-Creation-Date: 2026-10-08 03:17+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -66,87 +66,95 @@ msgid "0 (transparent) to 1 (fully opaque)"
 msgstr ""
 
 #: prefs.js:124
-msgid "Corner Radius"
+msgid "Match Window Corners"
 msgstr ""
 
 #: prefs.js:125
+msgid "Follow each window's own corner rounding"
+msgstr ""
+
+#: prefs.js:132
+msgid "Corner Radius"
+msgstr ""
+
+#: prefs.js:133
 msgid "Corner rounding in pixels"
 msgstr ""
 
-#: prefs.js:140
+#: prefs.js:150
 msgid "Pinning"
 msgstr ""
 
-#: prefs.js:141
+#: prefs.js:151
 msgid "Pin or unpin the focused window"
 msgstr ""
 
-#: prefs.js:146
+#: prefs.js:156
 msgid "Disabled"
 msgstr ""
 
-#: prefs.js:159
+#: prefs.js:169
 msgid "Reset to default"
 msgstr ""
 
-#: prefs.js:166
+#: prefs.js:176
 msgid "Toggle Always on Top"
 msgstr ""
 
-#: prefs.js:167
+#: prefs.js:177
 msgid "Click to set a new shortcut"
 msgstr ""
 
-#: prefs.js:176
+#: prefs.js:186
 msgid "Top Bar Button"
 msgstr ""
 
-#: prefs.js:177
+#: prefs.js:187
 msgid ""
 "Click pins or unpins, middle-click toggles all workspaces, right-click opens "
 "these settings"
 msgstr ""
 
-#: prefs.js:186
+#: prefs.js:196
 msgid "Position"
 msgstr ""
 
-#: prefs.js:187
+#: prefs.js:197
 msgid "Left"
 msgstr ""
 
-#: prefs.js:187
+#: prefs.js:197
 msgid "Center"
 msgstr ""
 
-#: prefs.js:187
+#: prefs.js:197
 msgid "Right"
 msgstr ""
 
-#: prefs.js:196
+#: prefs.js:206
 msgid "Order"
 msgstr ""
 
-#: prefs.js:197
+#: prefs.js:207
 msgid "Place among the other items there; 0 is first"
 msgstr ""
 
-#: prefs.js:209
+#: prefs.js:219
 msgid "Show on All Workspaces"
 msgstr ""
 
-#: prefs.js:210
+#: prefs.js:220
 msgid "Pinned windows follow you across workspaces"
 msgstr ""
 
-#: prefs.js:221
+#: prefs.js:231
 msgid "Press a Shortcut"
 msgstr ""
 
-#: prefs.js:222
+#: prefs.js:232
 msgid "Esc to cancel, Backspace to disable"
 msgstr ""
 
-#: prefs.js:228
+#: prefs.js:238
 msgid "Set Shortcut"
 msgstr ""

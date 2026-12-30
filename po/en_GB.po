@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: always-on-top-indicator@ajv99.github.io\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-08 01:15+0100\n"
+"POT-Creation-Date: 2026-10-08 03:17+0300\n"
 "PO-Revision-Date: 2026-10-08 00:00+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -63,42 +63,50 @@ msgid "0 (transparent) to 1 (fully opaque)"
 msgstr "0 (transparent) to 1 (fully opaque)"
 
 #: prefs.js:124
+msgid "Match Window Corners"
+msgstr "Match Window Corners"
+
+#: prefs.js:125
+msgid "Follow each window's own corner rounding"
+msgstr "Follow each window's own corner rounding"
+
+#: prefs.js:132
 msgid "Corner Radius"
 msgstr "Corner Radius"
 
-#: prefs.js:125
+#: prefs.js:133
 msgid "Corner rounding in pixels"
 msgstr "Corner rounding in pixels"
 
-#: prefs.js:140
+#: prefs.js:150
 msgid "Pinning"
 msgstr "Pinning"
 
-#: prefs.js:141
+#: prefs.js:151
 msgid "Pin or unpin the focused window"
 msgstr "Pin or unpin the focused window"
 
-#: prefs.js:146
+#: prefs.js:156
 msgid "Disabled"
 msgstr "Disabled"
 
-#: prefs.js:159
+#: prefs.js:169
 msgid "Reset to default"
 msgstr "Reset to default"
 
-#: prefs.js:166
+#: prefs.js:176
 msgid "Toggle Always on Top"
 msgstr "Toggle Always on Top"
 
-#: prefs.js:167
+#: prefs.js:177
 msgid "Click to set a new shortcut"
 msgstr "Click to set a new shortcut"
 
-#: prefs.js:176
+#: prefs.js:186
 msgid "Top Bar Button"
 msgstr "Top Bar Button"
 
-#: prefs.js:177
+#: prefs.js:187
 msgid ""
 "Click pins or unpins, middle-click toggles all workspaces, right-click opens "
 "these settings"
@@ -106,46 +114,46 @@ msgstr ""
 "Click pins or unpins, middle-click toggles all workspaces, right-click opens "
 "these settings"
 
-#: prefs.js:186
+#: prefs.js:196
 msgid "Position"
 msgstr "Position"
 
-#: prefs.js:187
+#: prefs.js:197
 msgid "Left"
 msgstr "Left"
 
-#: prefs.js:187
+#: prefs.js:197
 msgid "Center"
 msgstr "Centre"
 
-#: prefs.js:187
+#: prefs.js:197
 msgid "Right"
 msgstr "Right"
 
-#: prefs.js:196
+#: prefs.js:206
 msgid "Order"
 msgstr "Order"
 
-#: prefs.js:197
+#: prefs.js:207
 msgid "Place among the other items there; 0 is first"
 msgstr "Place among the other items there; 0 is first"
 
-#: prefs.js:209
+#: prefs.js:219
 msgid "Show on All Workspaces"
 msgstr "Show on All Workspaces"
 
-#: prefs.js:210
+#: prefs.js:220
 msgid "Pinned windows follow you across workspaces"
 msgstr "Pinned windows follow you across workspaces"
 
-#: prefs.js:221
+#: prefs.js:231
 msgid "Press a Shortcut"
 msgstr "Press a Shortcut"
 
-#: prefs.js:222
+#: prefs.js:232
 msgid "Esc to cancel, Backspace to disable"
 msgstr "Esc to cancel, Backspace to disable"
 
-#: prefs.js:228
+#: prefs.js:238
 msgid "Set Shortcut"
 msgstr "Set Shortcut"

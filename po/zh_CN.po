@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: always-on-top-indicator@ajv99.github.io\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-08 01:15+0100\n"
+"POT-Creation-Date: 2026-10-08 03:17+0300\n"
 "PO-Revision-Date: 2026-10-08 00:00+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -64,88 +64,96 @@ msgid "0 (transparent) to 1 (fully opaque)"
 msgstr "0（透明）到 1（完全不透明）"
 
 #: prefs.js:124
+msgid "Match Window Corners"
+msgstr "匹配窗口圆角"
+
+#: prefs.js:125
+msgid "Follow each window's own corner rounding"
+msgstr "跟随每个窗口自身的圆角大小"
+
+#: prefs.js:132
 msgid "Corner Radius"
 msgstr "圆角半径"
 
-#: prefs.js:125
+#: prefs.js:133
 msgid "Corner rounding in pixels"
 msgstr "圆角大小（像素）"
 
-#: prefs.js:140
+#: prefs.js:150
 msgid "Pinning"
 msgstr "窗口置顶"
 
-#: prefs.js:141
+#: prefs.js:151
 msgid "Pin or unpin the focused window"
 msgstr "置顶或取消置顶当前聚焦的窗口"
 
-#: prefs.js:146
+#: prefs.js:156
 msgid "Disabled"
 msgstr "已禁用"
 
-#: prefs.js:159
+#: prefs.js:169
 msgid "Reset to default"
 msgstr "重置为默认值"
 
-#: prefs.js:166
+#: prefs.js:176
 msgid "Toggle Always on Top"
 msgstr "切换“置顶”"
 
-#: prefs.js:167
+#: prefs.js:177
 msgid "Click to set a new shortcut"
 msgstr "点击以设置新的快捷键"
 
-#: prefs.js:176
+#: prefs.js:186
 msgid "Top Bar Button"
 msgstr "顶栏按钮"
 
-#: prefs.js:177
+#: prefs.js:187
 msgid ""
 "Click pins or unpins, middle-click toggles all workspaces, right-click opens "
 "these settings"
 msgstr ""
 "左键点击置顶或取消置顶，中键点击切换是否显示在所有工作区，右键点击打开此设置"
 
-#: prefs.js:186
+#: prefs.js:196
 msgid "Position"
 msgstr "位置"
 
-#: prefs.js:187
+#: prefs.js:197
 msgid "Left"
 msgstr "左侧"
 
-#: prefs.js:187
+#: prefs.js:197
 msgid "Center"
 msgstr "中间"
 
-#: prefs.js:187
+#: prefs.js:197
 msgid "Right"
 msgstr "右侧"
 
-#: prefs.js:196
+#: prefs.js:206
 msgid "Order"
 msgstr "顺序"
 
-#: prefs.js:197
+#: prefs.js:207
 msgid "Place among the other items there; 0 is first"
 msgstr "在该区域其他项目中的位置；0 为最前"
 
-#: prefs.js:209
+#: prefs.js:219
 msgid "Show on All Workspaces"
 msgstr "显示在所有工作区"
 
-#: prefs.js:210
+#: prefs.js:220
 msgid "Pinned windows follow you across workspaces"
 msgstr "置顶的窗口会跟随您到各个工作区"
 
-#: prefs.js:221
+#: prefs.js:231
 msgid "Press a Shortcut"
 msgstr "按下快捷键"
 
-#: prefs.js:222
+#: prefs.js:232
 msgid "Esc to cancel, Backspace to disable"
 msgstr "按 Esc 取消，按 Backspace 禁用"
 
-#: prefs.js:228
+#: prefs.js:238
 msgid "Set Shortcut"
 msgstr "设置快捷键"

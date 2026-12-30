@@ -48,6 +48,7 @@ export class BorderStyle extends EventEmitter {
         this._settings.connectObject(
             'changed::border-thickness', emitChanged,
             'changed::border-opacity', emitChanged,
+            'changed::match-window-corners', emitChanged,
             'changed::corner-radius', emitChanged,
             'changed::use-accent-color', emitChanged,
             'changed::border-color', emitChanged,
@@ -74,11 +75,20 @@ export class BorderStyle extends EventEmitter {
         return this._settings.get_double('border-thickness');
     }
 
-    get css() {
+    get matchesWindow() {
+        return this._settings.get_boolean('match-window-corners');
+    }
+
+    // radii are the window's own corners, or null to use the fixed radius.
+    cssFor(radii) {
         const {r, g, b} = parseHexColor(this._resolveColorHex());
         const color = `rgba(${r}, ${g}, ${b}, ${this._settings.get_double('border-opacity')})`;
-        return `border: ${this.width}px solid ${color};` +
-               `border-radius: ${this._settings.get_double('corner-radius')}px;`;
+        // St measures a radius to the border's outer edge, so the thickness is
+        // added to make the inner edge fit the window.
+        const radius = radii
+            ? radii.map(corner => `${corner > 0 ? corner + this.width : 0}px`).join(' ')
+            : `${this._settings.get_double('corner-radius')}px`;
+        return `border: ${this.width}px solid ${color};border-radius: ${radius};`;
     }
 
     _resolveColorHex() {

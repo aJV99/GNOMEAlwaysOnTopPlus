@@ -5,30 +5,48 @@
 // Fork of "Always On Top Indicator" by perosredo
 // https://github.com/perosredo/gnome-always-on-top-indicator
 
+import GLib from 'gi://GLib';
 import St from 'gi://St';
+
+import {measureCorners} from './windowCorners.js';
+
+// Long enough for a resize to finish, so it is measured once.
+const RESIZE_SETTLE_MS = 100;
 
 export class WindowBorder {
     constructor(metaWindow, borderStyle, onDestroyed) {
         this._metaWindow = metaWindow;
+        this._windowActor = metaWindow.get_compositor_private();
         this._borderStyle = borderStyle;
+        this._radii = null;
+        this._measuring = null;
+        this._settleTimeoutId = 0;
 
         this._actor = new St.Bin({
             name: 'always-on-top-indicator-border',
             style_class: 'always-on-top-indicator-border',
-            style: this._borderStyle.css,
+            style: borderStyle.cssFor(null),
+            // Shown once the corners are measured, so a wrong radius never flashes.
+            visible: !borderStyle.matchesWindow,
         });
-        metaWindow.get_compositor_private().add_child(this._actor);
+        this._windowActor.add_child(this._actor);
         this._applyGeometry();
 
         metaWindow.connectObject(
-            'size-changed', () => this._applyGeometry(),
+            'size-changed', () => {
+                this._applyGeometry();
+                if (borderStyle.matchesWindow)
+                    this._matchCornersOnceSettled();
+            },
             'position-changed', () => this._applyGeometry(),
             this
         );
-        borderStyle.connectObject('changed', () => {
-            this._actor.set_style(this._borderStyle.css);
-            this._applyGeometry();
+        // A window can be pinned before it has drawn anything to measure.
+        this._windowActor.connectObject('first-frame', () => {
+            if (borderStyle.matchesWindow)
+                this._matchCorners();
         }, this);
+        borderStyle.connectObject('changed', () => this._onStyleChanged(), this);
 
         // Closing a window can destroy its actor, and the border with it, before
         // the window emits unmanaged. Nothing may touch the border after that.
@@ -36,6 +54,9 @@ export class WindowBorder {
             this._disconnectSignals();
             onDestroyed();
         }, this);
+
+        if (borderStyle.matchesWindow)
+            this._matchCorners();
     }
 
     destroy() {
@@ -44,9 +65,54 @@ export class WindowBorder {
     }
 
     _disconnectSignals() {
+        this._stopMeasuring();
         this._metaWindow.disconnectObject(this);
+        this._windowActor.disconnectObject(this);
         this._borderStyle.disconnectObject(this);
         this._actor.disconnectObject(this);
+    }
+
+    _onStyleChanged() {
+        if (!this._borderStyle.matchesWindow) {
+            this._stopMeasuring();
+            this._radii = null;
+            this._actor.show();
+        } else if (!this._radii) {
+            this._matchCorners();
+        }
+        this._actor.set_style(this._borderStyle.cssFor(this._radii));
+        this._applyGeometry();
+    }
+
+    _matchCornersOnceSettled() {
+        if (this._settleTimeoutId)
+            GLib.source_remove(this._settleTimeoutId);
+        this._settleTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, RESIZE_SETTLE_MS, () => {
+            this._settleTimeoutId = 0;
+            this._matchCorners();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    async _matchCorners() {
+        const measuring = measureCorners(this._metaWindow);
+        this._measuring = measuring;
+        const radii = await measuring;
+        // By now a newer measurement may have started, matching may have been
+        // turned off, or the border may be gone.
+        if (this._measuring !== measuring)
+            return;
+
+        this._radii = radii;
+        this._actor.set_style(this._borderStyle.cssFor(radii));
+        this._actor.show();
+    }
+
+    _stopMeasuring() {
+        this._measuring = null;
+        if (this._settleTimeoutId)
+            GLib.source_remove(this._settleTimeoutId);
+        this._settleTimeoutId = 0;
     }
 
     _applyGeometry() {
