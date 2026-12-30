@@ -784,6 +784,15 @@ export default class AotRigDriver extends Extension {
         settings.reset('match-window-corners');
         await this._checkRadii(round, [13, 13, 13, 13], 'matching works again after that');
 
+        round.unmake_above();
+        const read = Shell.Screenshot.composite_to_stream;
+        Shell.Screenshot.composite_to_stream = () => Promise.reject(new Error('made to fail by the test rig'));
+        round.make_above();
+        this._check(await waitFor(() => this._border(round).visible),
+            'border still appears when reading the corners fails');
+        await this._checkRadii(round, [16, 16, 16, 16], 'a failed read uses the fixed radius');
+        Shell.Screenshot.composite_to_stream = read;
+
         // Stand-ins for apps that draw in several layers, which GTK can't do here.
         const frameRect = round.get_frame_rect();
         const bufferRect = round.get_buffer_rect();

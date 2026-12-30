@@ -47,7 +47,10 @@ export async function measureCorners(metaWindow) {
             measureCorner(texture, left, bottom, size, false, true),
         ]);
         return radii.includes(null) ? null : radii.map(radius => radius / scaleX);
-    } catch {
+    } catch (e) {
+        // The border stays hidden until this returns, so a failed read has to
+        // fall back to the fixed radius instead of leaving the window unmarked.
+        console.warn(`Always On Top+: could not read a window's corners: ${e.message}`);
         return null;
     }
 }
