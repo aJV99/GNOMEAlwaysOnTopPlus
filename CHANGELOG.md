@@ -41,14 +41,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Renamed the extension to "Always On Top+": it now pins windows as well as indicating them, and the name distinguishes it from the upstream "Always On Top Indicator" listing. The UUID and GSettings schema are unchanged.
 - Adopted the fork's own identity: UUID is now `always-on-top-indicator@ajv99.github.io`, `url` points at this repository, and the GSettings schema is `org.gnome.shell.extensions.always-on-top-indicator-maintained` (own dconf path, so the fork no longer shares stored settings with the upstream extension).
 - Borders are now parented onto each window's own `Meta.WindowActor` (via `get_compositor_private()`) instead of `Main.layoutManager.addChrome`. The border moves, stacks, and animates together with its window — including workspace-switch and minimise animations — rather than chasing it from the chrome layer. Geometry is computed in window-actor-local coordinates, translating the frame rect against the buffer rect so the border hugs the visible window rather than any client-side-decoration shadow. As a non-reactive child of the window actor the overlay inherently cannot steal input or affect the work area, so the old `addChrome` opt-outs are no longer needed. Geometry updates are skipped while a window reports a degenerate frame rect, avoiding Clutter allocation warnings during teardown.
-- Settings changes now flow through a single `changed` handler that reloads every key and restyles live borders, replacing the thickness-only handler. The handler short-circuits when no border-affecting value actually changed, and only re-applies window geometry when thickness changed.
+- Changing any border setting now restyles the borders already on screen; before, only a thickness change did.
 - Custom colour picker is hidden in preferences while the accent-colour toggle is on, and the accent toggle shows as off (with its "Requires GNOME 47 or newer" hint) on older GNOME versions — so the UI always reflects the colour actually driving the border.
 - `Gio.Settings` for `org.gnome.desktop.interface` is now constructed only when the `accent-color` key is available, using the schema handle returned by the availability probe.
 - `GNOME_ACCENT_COLORS` now cites the libadwaita source so future palette drift is debuggable. The default colour `#bd93f9` is now a named constant shared across the extension and preferences code.
 - Project maintenance forked from [perosredo/gnome-always-on-top-indicator](https://github.com/perosredo/gnome-always-on-top-indicator).
 - Untracked generated build artifacts (`*.shell-extension.zip`, `schemas/gschemas.compiled`); they are now produced by `make`.
 - Collapsed the separate border and signal-handler maps into a single per-window state record.
-- Extracted `_borderStyle` and `_applyGeometry` helpers to remove duplicated styling and geometry code.
 - Switched the on-all-workspaces check to the `on_all_workspaces` property for compatibility across Mutter versions.
 - Removed the unused `Gio` import; renamed `_windowAddedId` to `_windowCreatedId` to match the signal it tracks.
 - `make install` now clears the install directory first so stale files from older versions cannot linger; `SCHEMA_SRC` uses a wildcard so additional schemas rebuild automatically.
@@ -60,7 +59,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GNOME Shell shutting down with the extension enabled no longer logs GJS criticals about an already disposed `St.Icon`. The top bar destroys its buttons itself during shutdown; the extension now forgets the button when that happens instead of updating its icon.
 - The top bar button's click handler is now disconnected and its icon destroyed explicitly on disable, as the extensions.gnome.org static analyzer (Shexli) expects.
 - Border no longer persists on other workspaces after switching away from an always-on-top window.
-- `disable()` iterates a snapshot of tracked windows instead of mutating the map mid-iteration.
 
 ## [0.1.0]
 
