@@ -15,9 +15,6 @@ export class WindowBorder {
         this._actor = new St.Bin({
             name: 'always-on-top-indicator-border',
             style_class: 'always-on-top-indicator-border',
-            reactive: false,
-            can_focus: false,
-            track_hover: false,
             style: this._borderStyle.css,
         });
         metaWindow.get_compositor_private().add_child(this._actor);

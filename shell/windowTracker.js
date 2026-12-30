@@ -11,9 +11,7 @@ import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {BorderStyle} from './borderStyle.js';
-import {TrackedWindow} from './trackedWindow.js';
-
-const STICK_KEY = 'stick-pinned-windows';
+import {STICK_KEY, TrackedWindow} from './trackedWindow.js';
 
 const SUPPORTED_WINDOW_TYPES = new Set([
     Meta.WindowType.NORMAL,

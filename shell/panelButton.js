@@ -23,11 +23,13 @@ export class PanelButton {
 
         const iconDir = extension.dir.get_child('icons');
         const loadIcon = name => Gio.FileIcon.new(iconDir.get_child(`${name}-symbolic.svg`));
+        // Indexed by [pinned][on all workspaces].
         this._gicons = [
             [loadIcon('pin-off'), loadIcon('pin-off-everywhere')],
             [loadIcon('pin-on'), loadIcon('pin-on-everywhere')],
         ];
 
+        // The top bar only reads the position and order when a button is added.
         const rebuild = () => {
             this._removeButton();
             this._addButton();
@@ -56,6 +58,7 @@ export class PanelButton {
 
         this._icon = new St.Icon({style_class: 'system-status-icon'});
 
+        // true means no menu, because a click acts on the focused window directly.
         this._button = new PanelMenu.Button(0.5, this._extension.metadata.name, true);
         this._button.add_child(this._icon);
         this._button.connectObject(
@@ -86,6 +89,8 @@ export class PanelButton {
             return;
 
         this._disconnectSignals();
+        // Shexli wants the icon destroyed explicitly. It goes first because
+        // destroying the button destroys its children too.
         this._icon.destroy();
         this._icon = null;
         this._button.destroy();

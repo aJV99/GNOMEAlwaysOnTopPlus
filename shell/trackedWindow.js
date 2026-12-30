@@ -9,7 +9,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {WindowBorder} from './windowBorder.js';
 
-const STICK_KEY = 'stick-pinned-windows';
+export const STICK_KEY = 'stick-pinned-windows';
 
 export class TrackedWindow {
     constructor(metaWindow, settings, borderStyle, onChanged) {
@@ -41,6 +41,8 @@ export class TrackedWindow {
         this._removeBorder();
     }
 
+    // For disable(), when the window stays open and may need to go back to its
+    // own workspace. A closed window only needs destroy().
     release() {
         this.destroy();
         if (this._stuck)

@@ -12,7 +12,7 @@ import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
 const ACCENT_COLOR_KEY = 'accent-color';
 
-// GNOME 47+ accent colours, from libadwaita's src/stylesheet/_colors_public.scss.
+// GNOME 47+ accent colors, from libadwaita's src/stylesheet/_colors_public.scss.
 const GNOME_ACCENT_COLORS = {
     blue:   '#3584e4',
     teal:   '#2190a4',
