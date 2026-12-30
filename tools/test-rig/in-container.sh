@@ -39,13 +39,15 @@ record() { # PASS|FAIL name [detail]
 }
 
 ext_state() {
-    gnome-extensions info "$1" 2>/dev/null | sed -n 's/^ *State: *//p'
+    gnome-extensions info "$1" 2>> "$W/gnome-extensions-info.log" | sed -n 's/^ *State: *//p'
 }
 
+# Leaves the last reply in $state.
 wait_state() { # uuid regex seconds
     local i
     for ((i = 0; i < $3 * 4; i++)); do
-        [[ $(ext_state "$1") =~ $2 ]] && return 0
+        state=$(ext_state "$1")
+        [[ $state =~ $2 ]] && return 0
         sleep 0.25
     done
     return 1
@@ -195,8 +197,7 @@ else
 fi
 driver reenabled
 
-state=$(ext_state "$UUID")
-if [[ $state == ACTIVE || $state == ENABLED ]]; then
+if wait_state "$UUID" '^(ACTIVE|ENABLED)$' 10; then
     record PASS "gnome-extensions info at the end: State is $state"
 else
     record FAIL "gnome-extensions info at the end: State is ACTIVE" "State: $state"

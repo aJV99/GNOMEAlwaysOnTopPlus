@@ -656,6 +656,7 @@ export default class AotRigDriver extends Extension {
         this._check(global.display.focus_window === w1 && this._iconName() === 'pin-on' && this._icon().opacity === 255,
             'icon is right as soon as the extension is enabled',
             `${this._iconName()} ${this._icon()?.opacity} state=${this._ext().state} ${this._diag(w1)}`);
-        await waitFor(() => this._border(w1));
+        this._check(await waitFor(() => this._border(w1)),
+            'border is back as soon as the extension is enabled again', this._diag(w1));
     }
 }
