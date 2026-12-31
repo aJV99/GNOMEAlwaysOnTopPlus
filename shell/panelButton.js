@@ -1,7 +1,3 @@
-// Generated with AI for personal use.
-// Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
-// and can maintain this code.
-
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
@@ -21,14 +17,6 @@ export class PanelButton {
         this._settings = settings;
         this._windowTracker = windowTracker;
 
-        const iconDir = extension.dir.get_child('icons');
-        const loadIcon = name => Gio.FileIcon.new(iconDir.get_child(`${name}-symbolic.svg`));
-        // Indexed by [pinned][on all workspaces].
-        this._gicons = [
-            [loadIcon('pin-off'), loadIcon('pin-off-everywhere')],
-            [loadIcon('pin-on'), loadIcon('pin-on-everywhere')],
-        ];
-
         // The top bar only reads the position and order when a button is added.
         const rebuild = () => {
             this._removeButton();
@@ -46,7 +34,6 @@ export class PanelButton {
     destroy() {
         this._settings.disconnectObject(this);
         this._removeButton();
-        this._gicons = null;
         this._windowTracker = null;
         this._settings = null;
         this._extension = null;
@@ -89,8 +76,7 @@ export class PanelButton {
             return;
 
         this._disconnectSignals();
-        // Shexli wants the icon destroyed explicitly. It goes first because
-        // destroying the button destroys its children too.
+        // The icon goes first, because destroying the button would destroy it too.
         this._icon.destroy();
         this._icon = null;
         this._button.destroy();
@@ -115,9 +101,12 @@ export class PanelButton {
 
     _updateIcon() {
         const focusedWindow = this._windowTracker.focusedWindow;
-        const pinned = focusedWindow?.pinned ?? false;
-        const everywhere = focusedWindow?.onAllWorkspaces ?? false;
-        this._icon.gicon = this._gicons[+pinned][+everywhere];
+        let name = focusedWindow?.pinned ? 'pin-on' : 'pin-off';
+        if (focusedWindow?.onAllWorkspaces)
+            name += '-everywhere';
+
+        const file = this._extension.dir.resolve_relative_path(`icons/${name}-symbolic.svg`);
+        this._icon.gicon = Gio.FileIcon.new(file);
         this._icon.opacity = focusedWindow ? 255 : NO_WINDOW_ICON_OPACITY;
     }
 }
