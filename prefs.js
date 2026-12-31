@@ -23,6 +23,11 @@ function rgbaToHex(rgba) {
     return `#${channel(rgba.red)}${channel(rgba.green)}${channel(rgba.blue)}`;
 }
 
+// Escape and Delete also have a character code, but type nothing.
+function isCharacter(keyval) {
+    return Gdk.keyval_to_unicode(keyval) >= 0x20 && keyval !== Gdk.KEY_Delete;
+}
+
 function createSpinRow(settings, key, rowProps, adjustmentProps) {
     const row = new Adw.SpinRow({
         adjustment: new Gtk.Adjustment(adjustmentProps),
@@ -253,15 +258,16 @@ export default class AlwaysOnTopIndicatorPreferences extends ExtensionPreference
         const controller = new Gtk.EventControllerKey();
         controller.connect('key-pressed', (_controller, keyval, _keycode, state) => {
             const mask = state & Gtk.accelerator_get_default_mod_mask();
+            const typesText = mask === Gdk.ModifierType.SHIFT_MASK && isCharacter(keyval);
 
             if (!mask && keyval === Gdk.KEY_Escape) {
                 dialog.close();
             } else if (!mask && keyval === Gdk.KEY_BackSpace) {
                 settings.set_strv(TOGGLE_KEYBINDING, []);
                 dialog.close();
-            } else if (mask && Gtk.accelerator_valid(keyval, mask)) {
-                // Lone modifiers and unmodified keys fall through and keep
-                // the dialog waiting for a usable combination.
+            } else if (mask && !typesText && Gtk.accelerator_valid(keyval, mask)) {
+                // Lone modifiers, unmodified keys and Shift with a letter fall
+                // through and keep the dialog waiting for a usable combination.
                 const accelerator = Gtk.accelerator_name(Gdk.keyval_to_lower(keyval), mask);
                 settings.set_strv(TOGGLE_KEYBINDING, [accelerator]);
                 dialog.close();
