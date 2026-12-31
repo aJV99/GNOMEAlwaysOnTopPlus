@@ -1,6 +1,8 @@
 // Fork of "Always On Top Indicator" by perosredo
 // https://github.com/perosredo/gnome-always-on-top-indicator
 
+import Meta from 'gi://Meta';
+
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {WindowBorder} from './windowBorder.js';
@@ -15,6 +17,9 @@ export class TrackedWindow {
         this._border = null;
         // True only while this extension is what put the window on all workspaces.
         this._stuck = false;
+        // Whether the window was asked to be on all workspaces. GNOME doesn't
+        // tell, so for a window that starts on another monitor assume it wasn't.
+        this._askedForAll = this.onAllWorkspaces && !this._isOutsideWorkspaces();
 
         metaWindow.connectObject(
             'notify::above', () => {
@@ -24,7 +29,11 @@ export class TrackedWindow {
             },
             'notify::minimized', () => this.syncBorder(),
             'workspace-changed', () => this.syncBorder(),
-            'notify::on-all-workspaces', () => onChanged(),
+            'notify::on-all-workspaces', () => {
+                if (!this._isOutsideWorkspaces())
+                    this._askedForAll = this.onAllWorkspaces;
+                onChanged();
+            },
             this
         );
 
@@ -62,21 +71,33 @@ export class TrackedWindow {
 
     toggleOnAllWorkspaces() {
         this._stuck = false;
-        if (this.onAllWorkspaces)
-            this._metaWindow.unstick();
-        else
-            this._metaWindow.stick();
+        this._askForAllWorkspaces(!this._askedForAll);
     }
 
     syncOnAllWorkspaces() {
         const want = this._settings.get_boolean(STICK_KEY) && this.pinned;
-        if (want && !this.onAllWorkspaces) {
-            this._metaWindow.stick();
+        if (want && !this._askedForAll) {
+            this._askForAllWorkspaces(true);
             this._stuck = true;
         } else if (!want && this._stuck) {
-            this._metaWindow.unstick();
+            this._askForAllWorkspaces(false);
             this._stuck = false;
         }
+    }
+
+    _askForAllWorkspaces(ask) {
+        this._askedForAll = ask;
+        if (ask)
+            this._metaWindow.stick();
+        else
+            this._metaWindow.unstick();
+    }
+
+    // By default only the primary monitor has workspaces, and GNOME says that a
+    // window on another monitor is on all of them, whatever it was asked.
+    _isOutsideWorkspaces() {
+        return Meta.prefs_get_workspaces_only_on_primary() &&
+            this._metaWindow.get_monitor() !== global.display.get_primary_monitor();
     }
 
     syncBorder() {
