@@ -79,17 +79,19 @@ export default class AlwaysOnTopIndicatorPreferences extends ExtensionPreference
             accentRow.active = false;
         }
 
-        group.add(createSpinRow(settings, 'border-thickness', {
+        const thicknessRow = createSpinRow(settings, 'border-thickness', {
             title: _('Border Thickness'),
             subtitle: _('Thickness of the border in pixels'),
-            digits: 2,
             width_chars: 6,
         }, {
-            lower: 0.25,
-            upper: 10.0,
-            step_increment: 0.25,
-            page_increment: 1.0,
-        }));
+            lower: 1,
+            upper: 10,
+            step_increment: 1,
+            page_increment: 1,
+        });
+        // Earlier versions could save a fraction, which is drawn rounded.
+        thicknessRow.value = Math.round(thicknessRow.value);
+        group.add(thicknessRow);
 
         const colorButton = new Gtk.ColorDialogButton({
             dialog: new Gtk.ColorDialog({with_alpha: false}),

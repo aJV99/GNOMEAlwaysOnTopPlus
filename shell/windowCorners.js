@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
 import Shell from 'gi://Shell';
 
-// How much of each corner to look at, in pixels of the window.
+// How much of each corner to look at, in CSS pixels.
 const SAMPLE_SIZE = 32;
 
 // How opaque a pixel must be, compared with the window just inside the corner,
@@ -14,14 +14,14 @@ const GAP_SHARE = 1 - Math.PI / 4;
 
 // Returns the radius of each corner, in CSS order, or null if one can't be
 // measured. Apps draw their own corners and GNOME doesn't know the radius.
-export async function measureCorners(metaWindow) {
+export async function measureCorners(metaWindow, scaleFactor) {
     // This is what the app itself drew, so the border and any animation GNOME
     // is running on the window aren't in it. There is none until it first draws.
     const texture = metaWindow.get_compositor_private().get_texture()?.get_texture()?.get_plane(0);
     if (!texture)
         return null;
 
-    const corners = findCorners(metaWindow, texture);
+    const corners = findCorners(metaWindow, texture, scaleFactor);
     if (!corners)
         return null;
 
@@ -44,7 +44,7 @@ export async function measureCorners(metaWindow) {
 }
 
 // Finds where the square at each corner of the window starts in its texture.
-function findCorners(metaWindow, texture) {
+function findCorners(metaWindow, texture, scaleFactor) {
     const frame = metaWindow.get_frame_rect();
     // A window being unmapped can report an empty frame.
     if (frame.width === 0 || frame.height === 0)
@@ -55,7 +55,8 @@ function findCorners(metaWindow, texture) {
     const buffer = metaWindow.get_buffer_rect();
     const scaleX = texture.get_width() / buffer.width;
     const scaleY = texture.get_height() / buffer.height;
-    const size = Math.floor(Math.min(SAMPLE_SIZE, frame.width / 2, frame.height / 2) * Math.min(scaleX, scaleY));
+    const sampleSize = Math.min(SAMPLE_SIZE * scaleFactor, frame.width / 2, frame.height / 2);
+    const size = Math.floor(sampleSize * Math.min(scaleX, scaleY));
     const left = Math.round((frame.x - buffer.x) * scaleX);
     const top = Math.round((frame.y - buffer.y) * scaleY);
     const right = Math.round((frame.x - buffer.x + frame.width) * scaleX) - size;

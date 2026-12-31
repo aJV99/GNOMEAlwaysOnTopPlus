@@ -2,6 +2,7 @@
 // https://github.com/perosredo/gnome-always-on-top-indicator
 
 import Gio from 'gi://Gio';
+import St from 'gi://St';
 
 import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 
@@ -57,6 +58,9 @@ export class BorderStyle extends EventEmitter {
             ? new Gio.Settings({settings_schema: ifaceSchema})
             : null;
         this._ifaceSettings?.connectObject(`changed::${ACCENT_COLOR_KEY}`, emitChanged, this);
+
+        this._themeContext = St.ThemeContext.get_for_stage(global.stage);
+        this._themeContext.connectObject('notify::scale-factor', emitChanged, this);
     }
 
     destroy() {
@@ -65,26 +69,36 @@ export class BorderStyle extends EventEmitter {
 
         this._ifaceSettings?.disconnectObject(this);
         this._ifaceSettings = null;
+
+        this._themeContext.disconnectObject(this);
+        this._themeContext = null;
     }
 
-    get width() {
-        return this._settings.get_double('border-thickness');
+    // St draws whole pixels only, so a thickness saved as 3.5 counts as 4.
+    get thickness() {
+        return Math.round(this._settings.get_double('border-thickness'));
+    }
+
+    // How many screen pixels St draws for one CSS pixel.
+    get scaleFactor() {
+        return this._themeContext.scale_factor;
     }
 
     get matchesWindow() {
         return this._settings.get_boolean('match-window-corners');
     }
 
-    // radii are the window's own corners, or null to use the fixed radius.
+    // radii are the window's own corners in screen pixels, or null to use the
+    // fixed radius.
     cssFor(radii) {
         const {r, g, b} = parseHexColor(this._resolveColorHex());
         const color = `rgba(${r}, ${g}, ${b}, ${this._settings.get_double('border-opacity')})`;
         // St measures a radius to the border's outer edge, so the thickness is
         // added to make the inner edge fit the window.
         const radius = radii
-            ? radii.map(corner => `${corner > 0 ? corner + this.width : 0}px`).join(' ')
+            ? radii.map(corner => `${corner > 0 ? corner / this.scaleFactor + this.thickness : 0}px`).join(' ')
             : `${this._settings.get_double('corner-radius')}px`;
-        return `border: ${this.width}px solid ${color};border-radius: ${radius};`;
+        return `border: ${this.thickness}px solid ${color};border-radius: ${radius};`;
     }
 
     _resolveColorHex() {
