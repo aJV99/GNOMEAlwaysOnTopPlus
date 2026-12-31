@@ -2,7 +2,7 @@
 <schemalist>
   <schema id="org.gnome.shell.extensions.always-on-top-indicator-maintained" path="/org/gnome/shell/extensions/always-on-top-indicator-maintained/">
     <key name="border-thickness" type="d">
-      <default>1.0</default>
+      <default>3.0</default>
       <summary>Border thickness</summary>
       <description>Thickness of the border around always-on-top windows, in whole pixels</description>
       <range min="1.0" max="10.0"/>
