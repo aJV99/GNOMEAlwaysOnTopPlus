@@ -11,6 +11,8 @@ const INDEX_KEY = 'panel-button-index';
 
 const NO_WINDOW_ICON_OPACITY = 110;
 
+const ACTIVATE_KEYS = [Clutter.KEY_Return, Clutter.KEY_KP_Enter, Clutter.KEY_space];
+
 export class PanelButton {
     constructor(extension, settings, windowTracker) {
         this._extension = extension;
@@ -50,6 +52,8 @@ export class PanelButton {
         this._button.add_child(this._icon);
         this._button.connectObject(
             'button-press-event', (_actor, event) => this._onPressed(event.get_button()),
+            'touch-event', (_actor, event) => this._onTouched(event),
+            'key-press-event', (_actor, event) => this._onKeyPressed(event),
             // The top bar destroys its buttons itself when the shell shuts down,
             // and focus can still change after that.
             'destroy', () => {
@@ -97,6 +101,24 @@ export class PanelButton {
         else
             this._windowTracker.focusedWindow?.togglePinned();
         return Clutter.EVENT_STOP;
+    }
+
+    _onTouched(event) {
+        if (event.type() !== Clutter.EventType.TOUCH_BEGIN)
+            return Clutter.EVENT_PROPAGATE;
+
+        return this._onPressed(Clutter.BUTTON_PRIMARY);
+    }
+
+    _onKeyPressed(event) {
+        if (!ACTIVATE_KEYS.includes(event.get_key_symbol()))
+            return Clutter.EVENT_PROPAGATE;
+
+        // Holding the key down would pin and unpin the window over and over.
+        if (event.get_flags() & Clutter.EventFlags.FLAG_REPEATED)
+            return Clutter.EVENT_STOP;
+
+        return this._onPressed(Clutter.BUTTON_PRIMARY);
     }
 
     _updateIcon() {
