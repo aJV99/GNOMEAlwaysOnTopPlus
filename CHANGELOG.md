@@ -5,62 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - 31 Dec 2026
+
+Everything since the original extension, "Always On Top Indicator".
 
 ### Added
-- GNOME 51 compatibility declared in `metadata.json` (supports Fedora 45).
-- A test rig in `tools/test-rig/` that runs the extension in a headless GNOME Shell inside rootless Podman, on any Fedora release from 39 (GNOME 45) up, and checks pinning, the border and its settings, the top bar button, disable and re-enable, and the logs. The README's Testing section explains how to run it.
-- Translations: Spanish, Brazilian Portuguese, French, Simplified Chinese and Russian, plus British English. The five non-English ones are machine translations aligned with GNOME's own terminology and have not been reviewed by native speakers.
-- Top bar button: a click pins or unpins the focused window, a middle-click toggles it on all workspaces, and a right-click opens preferences. On by default; can be turned off in preferences.
-- The button's icon reflects the focused window: outline pin when unpinned, filled when pinned, a dot when it is on all workspaces, and dimmed when no pinnable window is focused.
-- Top bar button placement: left, centre or right section of the top bar, and its order within that section.
-- "Show on All Workspaces" option (off by default): while a window is pinned it is also placed on all workspaces. Unpinning, turning the option off, or disabling the extension hands the window back; windows the user made sticky themselves are left alone.
-- GitHub Actions workflow that validates the schemas and packs the extension on every push to `master` and pull request, and attaches the bundle to a GitHub release when a `v*` tag is pushed.
-- Translation scaffolding: a `gettext-domain` in `metadata.json`, a template in `po/`, and `make pot` / `make update-po` targets. `make install` and `make pack` compile and bundle any `po/*.po` present.
-- Bundled keyboard shortcut that pins or unpins the focused window: `Super+Ctrl+T` by default, stored in the extension's own `toggle-always-on-top` key and active only while the extension is enabled. It can be rebound, disabled, or reset from a new "Shortcut" group in preferences.
-- GNOME 50 compatibility declared in `metadata.json` (supports Fedora 44).
-- GNOME 49 compatibility declared in `metadata.json` (fixes Fedora 43).
-- Configurable border colour via a colour picker in preferences (hex; default `#bd93f9`).
-- Configurable border opacity (0.0–1.0) and corner radius (0–20 px) in preferences.
-- GNOME 47+ accent-color integration: borders can now match the desktop accent colour automatically and update when the user changes it. Exposed as a "Use System Accent Colour" switch in preferences (disabled with a hint on GNOME 45/46).
-- `.gitignore`, `LICENSE` (GPL-3.0), `CHANGELOG.md`, and `Makefile` for a consistent build and release workflow.
-- Borders now apply to dialog, modal dialog, and utility windows in addition to normal windows.
-- Border visibility reacts to workspace switches and to the window changing workspace.
-- Borders hide while the Activities overview is open and restore when it closes.
-- "Match Window Corners" switch in preferences (on by default): the border measures each window's corners when it is pinned and after it is resized, maximised or restored, and follows them.
+
+**Pinning**
+- A keyboard shortcut, `Super+Ctrl+T`, pins or unpins the focused window. It can be changed, disabled or reset in preferences.
+- A top bar button: click or tap to pin or unpin the focused window, middle-click to put it on all workspaces, right-click to open preferences. `Enter` and `Space` work too when the button has keyboard focus. Its icon shows whether the window is pinned and on all workspaces, and dims when there is no window to pin. It can be moved within the top bar or turned off.
+- "Show on All Workspaces" (off by default) keeps pinned windows on every workspace. Unpinning a window, or turning this or the extension off, puts it back. Windows you put on all workspaces yourself are left alone.
+
+**Border**
+- "Match Window Corners" (on by default) makes each border follow its window's own corners. The Corner Radius setting applies when this is off, or when a window's corners can't be measured.
+- Settings for colour, opacity and corner radius.
+- On GNOME 47 and newer, the border can use the system accent colour and follows it when it changes.
+- Dialogs and utility windows get a border too, not only normal windows.
+- Borders hide while the Activities overview is open, and come back as it starts to close.
+
+**Languages**
+- British English, Spanish, Brazilian Portuguese, French, Simplified Chinese and Russian. All but the British English are machine translations that no native speaker has reviewed yet.
+
+**GNOME versions**
+- Support for GNOME 49, 50 and 51.
 
 ### Changed
-- Borders now follow each window's own corners by default; a saved Corner Radius applies only when "Match Window Corners" is off, or when a window can't be measured.
-- `extension.js` is now a small entry point; the border, window tracking and top bar button live in their own modules under `shell/`, and each cleans up after itself.
-- The repository is now `aJV99/GNOMEAlwaysOnTopPlus`; the extension's `url` and the README clone instructions point there.
-- Interface text now uses one spelling throughout (US English, the GNOME convention for source strings); British spellings are provided by the `en_GB` translation.
-- Preferences: the "Shortcut" group is now "Pinning" and also holds the top bar button and all-workspaces switches.
-- Extension description now mentions pinning as well as the border.
-- `make pack` no longer bundles `README.md` and `CHANGELOG.md`, which the extension does not need to run; `extension.js` and `prefs.js` now carry the attribution to the upstream extension that the README held.
-- README features list and roadmap brought up to date.
-- Corner radius now defaults to 16 px (was 0) so a fresh install matches GNOME's rounded windows.
-- The border's static styling moved into `stylesheet.css`; only the settings-driven width, colour, opacity and radius remain inline.
-- Renamed the extension to "Always On Top+": it now pins windows as well as indicating them, and the name distinguishes it from the upstream "Always On Top Indicator" listing. The UUID and GSettings schema are unchanged.
-- Adopted the fork's own identity: UUID is now `always-on-top-indicator@ajv99.github.io`, `url` points at this repository, and the GSettings schema is `org.gnome.shell.extensions.always-on-top-indicator-maintained` (own dconf path, so the fork no longer shares stored settings with the upstream extension).
-- Borders are now parented onto each window's own `Meta.WindowActor` (via `get_compositor_private()`) instead of `Main.layoutManager.addChrome`. The border moves, stacks, and animates together with its window — including workspace-switch and minimise animations — rather than chasing it from the chrome layer. Geometry is computed in window-actor-local coordinates, translating the frame rect against the buffer rect so the border hugs the visible window rather than any client-side-decoration shadow. As a non-reactive child of the window actor the overlay inherently cannot steal input or affect the work area, so the old `addChrome` opt-outs are no longer needed. Geometry updates are skipped while a window reports a degenerate frame rect, avoiding Clutter allocation warnings during teardown.
-- Changing any border setting now restyles the borders already on screen; before, only a thickness change did.
-- Custom colour picker is hidden in preferences while the accent-colour toggle is on, and the accent toggle shows as off (with its "Requires GNOME 47 or newer" hint) on older GNOME versions — so the UI always reflects the colour actually driving the border.
-- `Gio.Settings` for `org.gnome.desktop.interface` is now constructed only when the `accent-color` key is available, using the schema handle returned by the availability probe.
-- `GNOME_ACCENT_COLORS` now cites the libadwaita source so future palette drift is debuggable. The default colour `#bd93f9` is now a named constant shared across the extension and preferences code.
-- Project maintenance forked from [perosredo/gnome-always-on-top-indicator](https://github.com/perosredo/gnome-always-on-top-indicator).
-- Untracked generated build artifacts (`*.shell-extension.zip`, `schemas/gschemas.compiled`); they are now produced by `make`.
-- Collapsed the separate border and signal-handler maps into a single per-window state record.
-- Switched the on-all-workspaces check to the `on_all_workspaces` property for compatibility across Mutter versions.
-- Removed the unused `Gio` import; renamed `_windowAddedId` to `_windowCreatedId` to match the signal it tracks.
-- `make install` now clears the install directory first so stale files from older versions cannot linger; `SCHEMA_SRC` uses a wildcard so additional schemas rebuild automatically.
-- README now documents enabling the extension via `gnome-extensions enable …`.
+- The extension is now called "Always On Top+", because it pins windows as well as marking them.
+- It has its own UUID, `always-on-top-indicator@ajv99.github.io`, and its own settings, so it installs separately from the original and doesn't bring over that extension's settings.
+- The border is now part of its window, so it moves, stacks and animates with it.
+- The border is 3 pixels thick by default instead of 1, so it's easier to see. A thickness you've set yourself is kept.
+- Thickness is now in whole pixels, from 1 to 10, because GNOME can't draw a fraction of one. A thickness saved with a fraction is rounded.
+- The border of a maximized window is drawn inside it, so it stays on the screen.
+- Changing any border setting updates the borders already on screen. Before, only the thickness did.
+- The code is split into small modules under `shell/`, and each one cleans up after itself.
 
 ### Fixed
-- The top bar icon is right as soon as the extension is enabled; it used to show the focused window as unpinned until focus or its pinned state changed.
-- Closing a pinned window with animations turned off no longer logs a GJS critical about an already disposed `St.Bin`. GNOME can destroy the window's actor, and the border with it, before the window reports itself closed; the border now forgets itself when that happens.
-- GNOME Shell shutting down with the extension enabled no longer logs GJS criticals about an already disposed `St.Icon`. The top bar destroys its buttons itself during shutdown; the extension now forgets the button when that happens instead of updating its icon.
-- The top bar button's click handler is now disconnected and its icon destroyed explicitly on disable, as the extensions.gnome.org static analyzer (Shexli) expects.
-- Border no longer persists on other workspaces after switching away from an always-on-top window.
+- The border no longer stays on screen after switching to another workspace.
+- The border has the right thickness on HiDPI screens with GNOME 45 to 49.
+- The top bar icon is right as soon as the extension is enabled. It used to show a pinned window as unpinned until the focus or the pin changed.
+- Closing a pinned window with animations off, or shutting down GNOME Shell, no longer logs errors about objects that are already gone.
+
+### Development
+- `make` targets to pack, install and translate the extension.
+- A test rig in `tools/test-rig/` runs the extension on GNOME 45 to 51 in containers. See the README.
+- GitHub Actions checks the schemas and packs the extension on every push to `master` and pull request, and attaches the package to a release when a `v*` tag is pushed.
 
 ## [0.1.0]
 
