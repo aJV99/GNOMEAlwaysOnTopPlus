@@ -111,7 +111,7 @@ export class TrackedWindow {
         const activeWorkspace = global.workspace_manager.get_active_workspace();
         return this.pinned &&
             !this._metaWindow.minimized &&
-            !Main.overview.visible &&
+            !Main.overview.visibleTarget &&
             this._metaWindow.located_on_workspace(activeWorkspace);
     }
 

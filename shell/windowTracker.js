@@ -38,7 +38,7 @@ export class WindowTracker extends EventEmitter {
         );
         Main.overview.connectObject(
             'showing', () => this._syncBorders(),
-            'hidden', () => this._syncBorders(),
+            'hiding', () => this._syncBorders(),
             this
         );
 
