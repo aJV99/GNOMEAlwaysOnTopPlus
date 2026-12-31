@@ -24,7 +24,6 @@ export class WindowBorder {
 
         this._actor = new St.Bin({
             name: 'always-on-top-indicator-border',
-            style_class: 'always-on-top-indicator-border',
             style: borderStyle.cssFor(null),
             // Shown once the corners are measured, so a wrong radius never flashes.
             visible: !borderStyle.matchesWindow,
