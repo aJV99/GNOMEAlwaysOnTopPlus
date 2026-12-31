@@ -23,6 +23,7 @@ const BORDER_NAME = 'always-on-top-indicator-border';
 const WINDOW_1 = 'AOT Rig Window 1';
 const WINDOW_2 = 'AOT Rig Window 2';
 const PREFS_TITLE = 'Always On Top+';
+const SHORTCUT_TITLE = 'Set Shortcut';
 
 // libadwaita accent colours, as the extension maps them.
 const ACCENT_RGB = {blue: '53, 132, 228', green: '58, 148, 74'};
@@ -74,6 +75,7 @@ export default class AotRigDriver extends Extension {
         const seat = backend.get_default_seat();
         this._keyboard = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
         this._pointer = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+        this._touchscreen = seat.create_virtual_device(Clutter.InputDeviceType.TOUCHSCREEN_DEVICE);
         this._out = GLib.getenv('AOT_RIG_OUT') ?? GLib.get_tmp_dir();
 
         // Note who opens the overview, since the tests only expect it when
@@ -100,6 +102,7 @@ export default class AotRigDriver extends Extension {
         this._dbus = null;
         this._keyboard = null;
         this._pointer = null;
+        this._touchscreen = null;
     }
 
     RunAsync([step], invocation) {
@@ -127,6 +130,12 @@ export default class AotRigDriver extends Extension {
             break;
         case 'corners':
             await this._stepCorners();
+            break;
+        case 'monitors':
+            await this._stepMonitors();
+            break;
+        case 'hidpi':
+            await this._stepHidpi();
             break;
         default:
             this._record(false, `unknown step ${step}`);
@@ -274,15 +283,46 @@ export default class AotRigDriver extends Extension {
         return this._keys(Clutter.KEY_Super_L, Clutter.KEY_Control_L, Clutter.KEY_t);
     }
 
-    async _click(actor, button) {
+    async _tap(actor) {
         const [x, y] = actor.get_transformed_position();
         const [w, h] = actor.get_transformed_size();
+        this._touchscreen.notify_touch_down(GLib.get_monotonic_time(), 0, x + w / 2, y + h / 2);
+        await sleep(50);
+        this._touchscreen.notify_touch_up(GLib.get_monotonic_time(), 0);
+        await sleep(300);
+    }
+
+    // Gives the top bar button keyboard focus the way a person would.
+    async _focusButtonWithKeys() {
+        await this._keys(Clutter.KEY_Control_L, Clutter.KEY_Alt_L, Clutter.KEY_Tab);
+        const focused = () => global.stage.get_key_focus() === this._button();
+        for (let i = 0; i < 10 && !focused(); i++)
+            await this._keys(Clutter.KEY_Right);
+        return focused();
+    }
+
+    // How many times doing something pins or unpins a window.
+    async _countToggles(win, action) {
+        let count = 0;
+        const id = win.connect('notify::above', () => count++);
+        await action();
+        win.disconnect(id);
+        return count;
+    }
+
+    _click(actor, button) {
+        const [x, y] = actor.get_transformed_position();
+        const [w, h] = actor.get_transformed_size();
+        return this._clickAt(x + w / 2, y + h / 2, button);
+    }
+
+    async _clickAt(x, y, button) {
         const t = () => GLib.get_monotonic_time();
         // Move first and let the shell see the pointer over the button; a
         // press sent straight after the first motion can land on the old spot.
-        this._pointer.notify_absolute_motion(t(), x + w / 2 - 1, y + h / 2);
+        this._pointer.notify_absolute_motion(t(), x - 1, y);
         await sleep(150);
-        this._pointer.notify_absolute_motion(t(), x + w / 2, y + h / 2);
+        this._pointer.notify_absolute_motion(t(), x, y);
         await sleep(150);
         this._pointer.notify_button(t(), button, Clutter.ButtonState.PRESSED);
         await sleep(30);
@@ -297,28 +337,103 @@ export default class AotRigDriver extends Extension {
         return FALLBACK_RGB;
     }
 
-    _borderMatchesFrame(win, width) {
+    // How many screen pixels one of the border's own pixels takes up.
+    _borderScale(win) {
+        const border = this._border(win);
+        return border.get_transformed_size()[0] / border.width;
+    }
+
+    // Everything here is in screen pixels, so it is what a person would see.
+    // outsideX and outsideY are how far the border sticks out of the window.
+    _borderMatchesFrame(win, width, outsideX = width, outsideY = width) {
         const border = this._border(win);
         const frame = win.get_frame_rect();
-        const buffer = win.get_buffer_rect();
-        const [x, y] = border.get_position();
-        const [w, h] = border.get_size();
-        return Math.abs(x - (frame.x - buffer.x - width)) < 1 &&
-            Math.abs(y - (frame.y - buffer.y - width)) < 1 &&
-            Math.abs(w - (frame.width + 2 * width)) < 1 &&
-            Math.abs(h - (frame.height + 2 * width)) < 1;
+        const [x, y] = border.get_transformed_position();
+        const [w, h] = border.get_transformed_size();
+        const drawn = border.get_theme_node().get_border_width(St.Side.TOP) * this._borderScale(win);
+        return Math.abs(drawn - width) < 0.1 &&
+            Math.abs(x - (frame.x - outsideX)) < 1 &&
+            Math.abs(y - (frame.y - outsideY)) < 1 &&
+            Math.abs(w - (frame.width + 2 * outsideX)) < 1 &&
+            Math.abs(h - (frame.height + 2 * outsideY)) < 1;
+    }
+
+    async _checkBorder(win, [width, outsideX, outsideY], name) {
+        const ok = await waitFor(() => this._borderMatchesFrame(win, width, outsideX, outsideY));
+        const border = this._border(win);
+        const frame = win.get_frame_rect();
+        this._check(ok, name, `drawn=${border?.get_theme_node().get_border_width(St.Side.TOP)} scale=${this._borderScale(win)} ` +
+            `border=${border?.get_transformed_position()},${border?.get_transformed_size()} frame=${frame.x},${frame.y},${frame.width}x${frame.height} ${this._diag(win)}`);
+    }
+
+    // Saves a thickness as version 0.1.0 could, whose schema allowed 0.25.
+    _saveOldThickness(value) {
+        const dir = GLib.dir_make_tmp('old-schema-XXXXXX');
+        const xml = this._ext().dir.get_child(`schemas/${AOT_SCHEMA}.gschema.xml`).load_contents(null)[1];
+        const old = new TextDecoder().decode(xml).replace('min="1.0" max="10.0"', 'min="0.25" max="10.0"');
+        GLib.file_set_contents(`${dir}/${AOT_SCHEMA}.gschema.xml`, old);
+        GLib.spawn_command_line_sync(`glib-compile-schemas ${dir}`);
+        const source = Gio.SettingsSchemaSource.new_from_directory(dir, null, false);
+        new Gio.Settings({settings_schema: source.lookup(AOT_SCHEMA, false)})
+            .set_double('border-thickness', value);
+    }
+
+    _displayConfig(method, args) {
+        const name = 'org.gnome.Mutter.DisplayConfig';
+        return new Promise((resolve, reject) => {
+            Gio.DBus.session.call(name, '/org/gnome/Mutter/DisplayConfig', name, method, args, null,
+                Gio.DBusCallFlags.NONE, -1, null, (bus, result) => {
+                    try {
+                        resolve(bus.call_finish(result).recursiveUnpack());
+                    } catch (e) {
+                        reject(e);
+                    }
+                });
+        });
+    }
+
+    // Turns on only the given monitors, side by side, as [index, scale]. The
+    // first one is the primary monitor. Index 0 is the smaller of the two.
+    async _useMonitors(...wanted) {
+        const [serial, monitors, , properties] = await this._displayConfig('GetCurrentState', null);
+        const logicalPixels = properties['layout-mode'] === 1;
+        monitors.sort((a, b) => a[1][0][1] - b[1][0][1]);
+        let x = 0;
+        const layout = wanted.map(([index, scale], i) => {
+            const [[connector], modes] = monitors[index];
+            const [mode, width] = modes[0];
+            const monitor = [x, 0, scale, 0, i === 0, [[connector, mode, {}]]];
+            x += logicalPixels ? width / scale : width;
+            return monitor;
+        });
+        const temporary = 1;
+        await this._displayConfig('ApplyMonitorsConfig',
+            new GLib.Variant('(uua(iiduba(ssa{sv}))a{sv})', [serial, temporary, layout, {}]));
+        await waitFor(() => global.display.get_n_monitors() === wanted.length);
+        await sleep(1000);
+    }
+
+    // GNOME 49 took the flags argument away along with get_maximized().
+    _maximizeFlags(win) {
+        return win.get_maximized ? [Meta.MaximizeFlags.BOTH] : [];
+    }
+
+    async _moveToMonitor(win, index) {
+        win.move_to_monitor(index);
+        await waitFor(() => win.get_monitor() === index);
+        await sleep(200);
     }
 
     // Top left, top right, bottom right, bottom left, as in CSS.
     _borderRadii(win) {
         const node = this._border(win).get_theme_node();
         return [St.Corner.TOPLEFT, St.Corner.TOPRIGHT, St.Corner.BOTTOMRIGHT, St.Corner.BOTTOMLEFT]
-            .map(corner => node.get_border_radius(corner));
+            .map(corner => node.get_border_radius(corner) * this._borderScale(win));
     }
 
-    async _checkRadii(win, expected, name) {
+    async _checkRadii(win, expected, name, tolerance = 1) {
         const ok = await waitFor(() => this._borderRadii(win)
-            .every((radius, i) => Math.abs(radius - expected[i]) <= 1));
+            .every((radius, i) => Math.abs(radius - expected[i]) <= tolerance));
         this._record(ok, name, `radii=${this._borderRadii(win)} expected=${expected}${ok ? '' : ` ${this._diag(win)}`}`);
     }
 
@@ -336,6 +451,12 @@ export default class AotRigDriver extends Extension {
         };
     }
 
+    _openCornerWindow(name) {
+        const launcher = new Gio.SubprocessLauncher();
+        launcher.setenv('GSK_RENDERER', 'cairo', true);
+        launcher.spawnv(['gjs', '-m', `${this._out}/rig/corners.js`, name]);
+    }
+
     // Opens a round window and pins it the first time it gets a size, which is
     // the last sign of it before it draws.
     _openPinned() {
@@ -349,9 +470,7 @@ export default class AotRigDriver extends Extension {
                     resolve([win, drawn]);
                 });
             });
-            const launcher = new Gio.SubprocessLauncher();
-            launcher.setenv('GSK_RENDERER', 'cairo', true);
-            launcher.spawnv(['gjs', '-m', `${this._out}/rig/corners.js`, 'early']);
+            this._openCornerWindow('early');
         });
     }
 
@@ -401,6 +520,8 @@ export default class AotRigDriver extends Extension {
             `state=${ext?.state} error=${ext?.error}`);
         this._check(!ext?.error, 'extension reports no error', `${ext?.error}`);
 
+        // One monitor will do until the steps about monitors.
+        await this._useMonitors([0, 1]);
         const wins = await this._setup();
         if (!wins)
             return;
@@ -427,9 +548,9 @@ export default class AotRigDriver extends Extension {
         this._check(rgb && style.includes(`rgba(${rgb}, 1)`),
             `border colour is rgba(${rgb}, 1) (${this._iface() ? 'accent colour, GNOME 47+' : 'fallback colour, GNOME 45/46'})`,
             style);
-        this._check(style.includes('border: 1px') && style.includes('border-radius: 16px'),
-            'border uses the default 1 px width and 16 px radius', style);
-        this._check(this._borderMatchesFrame(w1, 1), 'border hugs the window frame',
+        this._check(style.includes('border: 3px') && style.includes('border-radius: 16px'),
+            'border uses the default 3 px width and 16 px radius', style);
+        this._check(this._borderMatchesFrame(w1, 3), 'border hugs the window frame',
             `border=${this._border(w1)?.get_size()} frame=${w1.get_frame_rect().width}x${w1.get_frame_rect().height}`);
         this._check(this._border(w1)?.reactive === false, 'border does not take input');
         this._check(this._iconName() === 'pin-on', 'icon switches to the filled pin', `${this._iconName()}`);
@@ -445,10 +566,10 @@ export default class AotRigDriver extends Extension {
             'icon shows the filled pin when the pinned window is focused again', `${this._iconName()}`);
 
         // Settings apply live.
-        settings.set_double('border-thickness', 3);
-        this._check(await waitFor(() => this._border(w1)?.get_style().includes('border: 3px')),
+        settings.set_double('border-thickness', 5);
+        this._check(await waitFor(() => this._border(w1)?.get_style().includes('border: 5px')),
             'thickness change restyles the border', this._border(w1)?.get_style());
-        this._check(await waitFor(() => this._borderMatchesFrame(w1, 3)), 'border geometry follows the new thickness');
+        this._check(await waitFor(() => this._borderMatchesFrame(w1, 5)), 'border geometry follows the new thickness');
         settings.set_double('border-opacity', 0.5);
         this._check(await waitFor(() => this._border(w1)?.get_style().includes(', 0.5)')),
             'opacity change restyles the border', this._border(w1)?.get_style());
@@ -471,14 +592,43 @@ export default class AotRigDriver extends Extension {
         }
         for (const key of ['border-thickness', 'border-opacity', 'corner-radius', 'use-accent-color', 'border-color'])
             settings.reset(key);
-        this._check(await waitFor(() => this._border(w1)?.get_style().includes('border: 1px')),
+        this._check(await waitFor(() => this._border(w1)?.get_style().includes('border: 3px')),
             'border returns to the defaults after a reset');
 
         const before = w1.get_frame_rect();
         w1.move_resize_frame(true, before.x + 40, before.y + 30, before.width + 60, before.height + 50);
         const resized = await waitFor(() => w1.get_frame_rect().width === before.width + 60);
-        this._check(resized && await waitFor(() => this._borderMatchesFrame(w1, 1)),
+        this._check(resized && await waitFor(() => this._borderMatchesFrame(w1, 3)),
             'border follows the window when it is moved and resized', `resized=${resized} ${this._diag(w1)}`);
+
+        for (const [saved, drawn] of [[3.5, 4], [0.25, 3]]) {
+            this._saveOldThickness(saved);
+            await this._checkBorder(w1, [drawn], `a saved thickness of ${saved} is drawn as ${drawn}`);
+        }
+        settings.reset('border-thickness');
+
+        const flags = this._maximizeFlags(w1);
+        w1.maximize(...flags);
+        await this._checkBorder(w1, [3, 0, 0], 'border is inside a maximized window');
+        await this._settle();
+        w1.make_fullscreen();
+        await waitFor(() => w1.get_frame_rect().height === Main.layoutManager.primaryMonitor.height);
+        await this._checkBorder(w1, [3], 'border is outside a fullscreen window');
+        await this._settle();
+        w1.unmake_fullscreen();
+        await this._checkBorder(w1, [3, 0, 0], 'border is inside again after fullscreen');
+        await this._settle();
+        w1.unmaximize(...flags);
+        await this._checkBorder(w1, [3], 'border is outside again when the window is restored');
+        await this._settle();
+        await this._keys(Clutter.KEY_Super_L, Clutter.KEY_Left);
+        await waitFor(() => w1.maximized_vertically);
+        await this._checkBorder(w1, [3, 3, 0], 'border is inside the top and bottom of a half-tiled window');
+        await this._settle();
+        await this._keys(Clutter.KEY_Super_L, Clutter.KEY_Down);
+        await waitFor(() => !w1.maximized_vertically);
+        await this._checkBorder(w1, [3], 'border is outside again when the window is no longer tiled');
+        await this._settle();
 
         // Start from red: the default border colour is also the fallback, so
         // without this the check would pass whatever the extension did.
@@ -555,6 +705,28 @@ export default class AotRigDriver extends Extension {
             `${global.display.focus_window?.get_title()}`);
         await this._click(this._button(), Clutter.BUTTON_PRIMARY);
         await this._expect(w1, () => !w1.is_above(), 'clicking the button again unpins it');
+
+        let toggles = await this._countToggles(w1, () => this._click(this._button(), Clutter.BUTTON_PRIMARY));
+        this._check(toggles === 1 && w1.is_above(), 'a click acts once', `toggles=${toggles}`);
+        toggles = await this._countToggles(w1, () => this._tap(this._button()));
+        this._check(toggles === 1 && !w1.is_above(), 'a tap on the top bar button acts once', `toggles=${toggles}`);
+
+        this._check(await this._focusButtonWithKeys(), 'the top bar button can be reached with the keyboard',
+            `${global.stage.get_key_focus()}`);
+        this._check(global.display.focus_window === w1, 'the window still counts as focused then', this._diag(w1));
+        for (const key of ['Return', 'KP_Enter', 'space']) {
+            const before = w1.is_above();
+            toggles = await this._countToggles(w1, () => this._keys(Clutter[`KEY_${key}`]));
+            this._check(toggles === 1 && w1.is_above() !== before, `${key} acts once`, `toggles=${toggles}`);
+        }
+        toggles = await this._countToggles(w1, async () => {
+            this._keyboard.notify_keyval(GLib.get_monotonic_time(), Clutter.KEY_Return, Clutter.KeyState.PRESSED);
+            await sleep(1000);
+            this._keyboard.notify_keyval(GLib.get_monotonic_time(), Clutter.KEY_Return, Clutter.KeyState.RELEASED);
+            await sleep(100);
+        });
+        this._check(toggles === 1 && !w1.is_above(), 'holding Return acts once', `toggles=${toggles}`);
+        await this._keys(Clutter.KEY_Escape);
 
         await this._click(this._button(), Clutter.BUTTON_MIDDLE);
         await this._expect(w1, () => w1.on_all_workspaces && !w1.is_above(),
@@ -674,6 +846,9 @@ export default class AotRigDriver extends Extension {
         this._settings().reset('stick-pinned-windows');
 
         // Right-click opens the preferences window.
+        const settings = this._settings();
+        settings.reset('match-window-corners');
+        this._saveOldThickness(3.5);
         await this._click(this._button(), Clutter.BUTTON_SECONDARY);
         const prefsOpen = await waitFor(() => this._window(PREFS_TITLE), 30000);
         this._check(prefsOpen, 'right-click opens the preferences window');
@@ -681,6 +856,10 @@ export default class AotRigDriver extends Extension {
         if (prefsOpen) {
             await sleep(1500);
             await this._screenshot('screenshot-prefs');
+            this._check(settings.get_double('border-thickness') === 4,
+                'opening preferences rounds a saved fraction', `${settings.get_double('border-thickness')}`);
+            settings.reset('border-thickness');
+            await this._checkShortcutDialog(settings);
             this._window(PREFS_TITLE).delete(global.get_current_time());
             this._check(await waitFor(() => !this._window(PREFS_TITLE), 10000), 'preferences window closes');
         }
@@ -712,6 +891,34 @@ export default class AotRigDriver extends Extension {
             'border is back as soon as the extension is enabled again', this._diag(w1));
     }
 
+    // Expects the preferences window to be open and focused.
+    async _checkShortcutDialog(settings) {
+        const shortcut = () => settings.get_strv('toggle-always-on-top').join();
+        const original = shortcut();
+        // Tall enough for the shortcut's row to be in view without scrolling.
+        const prefs = this._window(PREFS_TITLE);
+        const {x, width} = prefs.get_frame_rect();
+        prefs.move_resize_frame(true, x, 60, width, 700);
+        await waitFor(() => prefs.get_frame_rect().height === 700);
+        await this._settle();
+        const frame = prefs.get_frame_rect();
+        await this._clickAt(frame.x + 150, frame.y + 581, Clutter.BUTTON_PRIMARY);
+        const opened = await waitFor(() => global.display.focus_window?.get_title() === SHORTCUT_TITLE);
+        if (!this._check(opened, 'the shortcut dialog opens', `${global.display.focus_window?.get_title()} ${frame.x},${frame.y},${frame.width}x${frame.height}`))
+            return;
+        await this._settle();
+
+        for (const key of ['a', '1', 'space'])
+            await this._keys(Clutter.KEY_Shift_L, Clutter[`KEY_${key}`]);
+        await sleep(300);
+        this._check(this._window(SHORTCUT_TITLE) && shortcut() === original,
+            'Shift with a key that types something is refused and the dialog waits', shortcut());
+        await this._keys(Clutter.KEY_Shift_L, Clutter.KEY_F7);
+        await waitFor(() => !this._window(SHORTCUT_TITLE));
+        this._check(shortcut() === '<Shift>F7', 'Shift with a function key is accepted', shortcut());
+        settings.reset('toggle-always-on-top');
+    }
+
     async _stepCorners() {
         const settings = this._settings();
         settings.reset('match-window-corners');
@@ -725,9 +932,9 @@ export default class AotRigDriver extends Extension {
         for (const win of [square, round, uneven, seethrough, huge])
             win.make_above();
         await this._checkRadii(square, [0, 0, 0, 0], 'border matches a square window');
-        await this._checkRadii(round, [13, 13, 13, 13], 'border matches a round window');
-        await this._checkRadii(uneven, [21, 11, 6, 0], 'border matches uneven corners');
-        await this._checkRadii(seethrough, [13, 13, 13, 13], 'border matches a see-through window');
+        await this._checkRadii(round, [15, 15, 15, 15], 'border matches a round window');
+        await this._checkRadii(uneven, [23, 13, 8, 0], 'border matches uneven corners');
+        await this._checkRadii(seethrough, [15, 15, 15, 15], 'border matches a see-through window');
         // The fixed radius is also what a border starts with, so wait for it to
         // be shown, which happens once the corners have been read.
         await waitFor(() => this._border(huge).visible);
@@ -738,16 +945,15 @@ export default class AotRigDriver extends Extension {
         // there it has already been drawn by now.
         this._record(true, 'a window is pinned as soon as it has a size', `drawn=${drawn}`);
         await waitFor(() => this._border(early));
-        await this._checkRadii(early, [13, 13, 13, 13], 'border matches a window pinned as soon as it has a size');
+        await this._checkRadii(early, [15, 15, 15, 15], 'border matches a window pinned as soon as it has a size');
         early.delete(global.get_current_time());
 
-        // GNOME 49 took the flags argument away along with get_maximized().
-        const flags = round.get_maximized ? [Meta.MaximizeFlags.BOTH] : [];
+        const flags = this._maximizeFlags(round);
         round.maximize(...flags);
         await this._checkRadii(round, [0, 0, 0, 0], 'border turns square when the window is maximized');
         await this._settle();
         round.unmaximize(...flags);
-        await this._checkRadii(round, [13, 13, 13, 13], 'border is round again when it is restored');
+        await this._checkRadii(round, [15, 15, 15, 15], 'border is round again when it is restored');
         await this._settle();
 
         round.minimize();
@@ -755,7 +961,7 @@ export default class AotRigDriver extends Extension {
         await this._settle();
         round.unminimize();
         await waitFor(() => this._border(round)?.visible);
-        await this._checkRadii(round, [13, 13, 13, 13], 'border still matches after the window was minimized');
+        await this._checkRadii(round, [15, 15, 15, 15], 'border still matches after the window was minimized');
         await this._settle();
 
         settings.set_double('border-thickness', 10);
@@ -770,7 +976,7 @@ export default class AotRigDriver extends Extension {
         settings.set_boolean('match-window-corners', false);
         await this._checkRadii(round, [16, 16, 16, 16], 'turning matching off uses the fixed radius');
         settings.reset('match-window-corners');
-        await this._checkRadii(round, [13, 13, 13, 13], 'turning it back on matches again');
+        await this._checkRadii(round, [15, 15, 15, 15], 'turning it back on matches again');
 
         round.unmake_above();
         this._delayNextMeasurement(1000);
@@ -782,7 +988,7 @@ export default class AotRigDriver extends Extension {
         await sleep(1500);
         await this._checkRadii(round, [16, 16, 16, 16], 'corners read after matching was turned off are ignored');
         settings.reset('match-window-corners');
-        await this._checkRadii(round, [13, 13, 13, 13], 'matching works again after that');
+        await this._checkRadii(round, [15, 15, 15, 15], 'matching works again after that');
 
         round.unmake_above();
         const read = Shell.Screenshot.composite_to_stream;
@@ -818,8 +1024,10 @@ export default class AotRigDriver extends Extension {
         await sleep(2500);
         await this._checkRadii(round, [0, 0, 0, 0], "a late measurement doesn't replace a newer one");
         round.unmaximize(...flags);
-        await this._checkRadii(round, [13, 13, 13, 13], 'border is round again after that');
+        await this._checkRadii(round, [15, 15, 15, 15], 'border is round again after that');
         await this._settle();
+
+        await this._checkOverviewClosing(round);
 
         const w1 = this._window(WINDOW_1);
         const pinned = [square, round, uneven, seethrough, huge, w1];
@@ -850,5 +1058,145 @@ export default class AotRigDriver extends Extension {
         await waitFor(() => !names.some(name => this._window(`AOT Corner ${name}`)));
         this._check(await waitFor(() => w1.is_above() && this._border(w1)?.visible),
             'window 1 left pinned with a matched border for the shutdown check', this._diag(w1));
+    }
+
+    // With animations off the overview closes at once, so there is nothing to
+    // see while it does.
+    async _checkOverviewClosing(win) {
+        if (!St.Settings.get().enable_animations) {
+            this._record(true, 'border during the closing overview not tested: animations are off');
+            return;
+        }
+        const closing = () => Main.overview.animationInProgress && !Main.overview.visibleTarget;
+        const open = () => Main.overview.visibleTarget && !Main.overview.animationInProgress;
+        const openAndClose = async () => {
+            Main.overview.show();
+            await waitFor(open, 15000);
+            Main.overview.hide();
+            await waitFor(() => !closing() || this._border(win)?.visible);
+        };
+
+        await openAndClose();
+        this._check(closing() && this._border(win)?.visible,
+            'border is back while the overview is still closing', this._diag(win));
+        await waitFor(() => !Main.overview.visible);
+
+        await openAndClose();
+        const shown = closing() && this._border(win)?.visible;
+        Main.overview.show();
+        await waitFor(open, 15000);
+        this._check(shown && !this._border(win),
+            'border hides again when the overview is reopened while closing', `shown=${shown} ${this._diag(win)}`);
+        Main.overview.hide();
+        await waitFor(() => !Main.overview.visible, 15000);
+        await this._settle();
+    }
+
+    // The second monitor has no workspaces, so GNOME says every window there is
+    // on all of them. What was asked for shows on the primary monitor.
+    async _stepMonitors() {
+        const settings = this._settings();
+        const w1 = this._window(WINDOW_1);
+        await this._useMonitors([0, 1], [1, 1]);
+        const primary = global.display.get_primary_monitor();
+        const second = 1 - primary;
+        await this._focus(w1);
+        await this._shortcut();
+        await waitFor(() => !w1.is_above());
+
+        await this._moveToMonitor(w1, second);
+        this._check(w1.on_all_workspaces, 'the second monitor has no workspaces', this._diag(w1));
+        await this._click(this._button(), Clutter.BUTTON_MIDDLE);
+        await this._moveToMonitor(w1, primary);
+        await this._expect(w1, () => w1.on_all_workspaces,
+            'middle-click on the second monitor still counts on the primary one');
+        await this._moveToMonitor(w1, second);
+        await this._click(this._button(), Clutter.BUTTON_MIDDLE);
+        await this._moveToMonitor(w1, primary);
+        await this._expect(w1, () => !w1.on_all_workspaces, 'and so does the middle-click that takes it back');
+
+        settings.set_boolean('stick-pinned-windows', true);
+        await this._moveToMonitor(w1, second);
+        await this._shortcut();
+        await this._expect(w1, () => this._border(w1)?.visible, 'a window pinned on the second monitor gets a border');
+        await this._moveToMonitor(w1, primary);
+        await this._expect(w1, () => w1.is_above() && w1.on_all_workspaces,
+            'with the option on, a window pinned on the second monitor is on all workspaces on the primary one');
+        await this._moveToMonitor(w1, second);
+        await this._shortcut();
+        await this._moveToMonitor(w1, primary);
+        await this._expect(w1, () => !w1.is_above() && !w1.on_all_workspaces,
+            'unpinning on the second monitor hands the window back');
+
+        await this._shortcut();
+        await waitFor(() => w1.on_all_workspaces);
+        await this._click(this._button(), Clutter.BUTTON_MIDDLE);
+        await this._moveToMonitor(w1, second);
+        await this._moveToMonitor(w1, primary);
+        await this._expect(w1, () => w1.is_above() && !w1.on_all_workspaces,
+            'a visit to the second monitor keeps a middle-click that took the window off all workspaces');
+        await this._shortcut();
+
+        await this._click(this._button(), Clutter.BUTTON_MIDDLE);
+        await this._moveToMonitor(w1, second);
+        await this._shortcut();
+        await this._shortcut();
+        await this._moveToMonitor(w1, primary);
+        await this._expect(w1, () => !w1.is_above() && w1.on_all_workspaces,
+            'pinning and unpinning on the second monitor leaves a window the user put on all workspaces there');
+        await this._click(this._button(), Clutter.BUTTON_MIDDLE);
+        await waitFor(() => !w1.on_all_workspaces);
+        settings.reset('stick-pinned-windows');
+        await this._shortcut();
+        await this._expect(w1, () => w1.is_above(), 'window 1 pinned again after the monitor checks');
+    }
+
+    // Up to GNOME 49 a window on a 200% display is twice as many screen pixels,
+    // and St draws two for each CSS pixel. After that both stay the same.
+    async _stepHidpi() {
+        const settings = this._settings();
+        await this._useMonitors([1, 1]);
+        this._openCornerWindow('uneven');
+        const title = 'AOT Corner uneven';
+        if (!this._check(await waitFor(() => this._window(title)), 'the window for the 200% display is mapped'))
+            return;
+        const win = this._window(title);
+        await this._settle();
+        settings.set_double('border-thickness', 4);
+        win.make_above();
+        await waitFor(() => this._border(win)?.visible);
+        await this._checkBorder(win, [4], 'border fits its window at 100%');
+        await this._checkRadii(win, [24, 14, 9, 0], 'border matches the corners at 100%');
+
+        await this._useMonitors([1, 2]);
+        const factor = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        await this._checkBorder(win, [4 * factor], `border fits its window at 200% (scale factor ${factor})`);
+        await this._checkRadii(win, [24, 14, 9, 0].map(radius => radius * factor), 'border matches the corners at 200%');
+        await this._screenshot('screenshot-hidpi');
+        win.unmake_above();
+        win.make_above();
+        await waitFor(() => this._border(win)?.visible);
+        await this._checkRadii(win, [24, 14, 9, 0].map(radius => radius * factor),
+            'border matches the corners of a window pinned at 200%');
+        win.maximize(...this._maximizeFlags(win));
+        await this._checkBorder(win, [4 * factor, 0, 0], 'border is inside a maximized window at 200%');
+        settings.set_boolean('match-window-corners', false);
+        await this._checkRadii(win, Array(4).fill(16 * factor), 'the fixed radius is right at 200%');
+        settings.reset('match-window-corners');
+        win.unmaximize(...this._maximizeFlags(win));
+
+        // Only the scale factor changes for a window on the other monitor.
+        await this._useMonitors([1, 1], [0, 1]);
+        await this._moveToMonitor(win, 1 - global.display.get_primary_monitor());
+        await this._checkBorder(win, [4], 'border fits a window on a second monitor');
+        await this._useMonitors([1, 2], [0, 1]);
+        await this._checkBorder(win, [4 * factor], 'border still fits it when the primary monitor changes to 200%');
+        await this._checkRadii(win, [20, 10, 5].map(radius => radius + 4 * factor).concat(0),
+            // St draws whole CSS pixels, each as many screen pixels as the factor.
+            'border still matches its corners then', factor);
+        settings.reset('border-thickness');
+        win.delete(global.get_current_time());
+        await waitFor(() => !this._window(title));
+        await this._useMonitors([0, 1]);
     }
 }

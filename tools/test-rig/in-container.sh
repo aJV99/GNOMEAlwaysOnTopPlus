@@ -70,7 +70,9 @@ scan_logs() {
     awk -v uuid="$UUID" -v other="$W/other-log-errors.txt" '
         function flush() {
             if (block == "") return
-            if (index(block, uuid) || index(block, "always-on-top-indicator")) { print block; found++ }
+            ours = index(block, uuid) || index(block, "always-on-top-indicator") || index(block, "Always On Top+:")
+            # The corners step makes one read fail to see what the border does.
+            if (ours && !index(block, "made to fail by the test rig")) { print block; found++ }
             else print block "\n" >> other
             block = ""
         }
@@ -130,7 +132,11 @@ gsettings set org.gnome.shell disable-user-extensions false
 # The virtual pointer starts in the top-left corner; keep its first move from
 # opening the overview through the hot corner.
 gsettings set org.gnome.desktop.interface enable-hot-corners false
-flags=(--headless --virtual-monitor 1280x800)
+# GNOME's own session keeps workspaces to the primary monitor, but that default
+# doesn't reach a shell started like this.
+gsettings set org.gnome.mutter workspaces-only-on-primary true
+# The second monitor is large enough to be used at 200%.
+flags=(--headless --virtual-monitor 1280x800 --virtual-monitor 2560x1600)
 gnome-shell --help 2>&1 | grep -q -- '--wayland ' && flags+=(--wayland)
 # Animations are off by default to keep timings steady. With AOT_RIG_ANIMATIONS=1
 # they are forced on, since the shell turns them off without a GPU.
@@ -201,6 +207,8 @@ driver reenabled
 gjs -m "$W/rig/corners.js" square round uneven seethrough huge >> "$W/windows.log" 2>&1 &
 WINDOW_PIDS+=($!)
 driver corners
+driver monitors
+driver hidpi
 
 if wait_state "$UUID" '^(ACTIVE|ENABLED)$' 10; then
     record PASS "gnome-extensions info at the end: State is $state"
