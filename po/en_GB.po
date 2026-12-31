@@ -14,99 +14,99 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: prefs.js:45
+#: prefs.js:50
 msgid "General"
 msgstr "General"
 
-#: prefs.js:60
+#: prefs.js:65
 msgid "Appearance"
 msgstr "Appearance"
 
-#: prefs.js:61
+#: prefs.js:66
 msgid "Configure the appearance of the border"
 msgstr "Configure the appearance of the border"
 
-#: prefs.js:65
+#: prefs.js:70
 msgid "Use System Accent Color"
 msgstr "Use System Accent Colour"
 
-#: prefs.js:67
+#: prefs.js:72
 msgid "Match the GNOME desktop accent color."
 msgstr "Match the GNOME desktop accent colour."
 
-#: prefs.js:68
+#: prefs.js:73
 msgid "Requires GNOME 47 or newer."
 msgstr "Requires GNOME 47 or newer."
 
-#: prefs.js:83
-msgid "Border Thickness"
-msgstr "Border Thickness"
-
-#: prefs.js:84
-msgid "Thickness of the border in pixels"
-msgstr "Thickness of the border in pixels"
-
-#: prefs.js:109
+#: prefs.js:102
 msgid "Border Color"
 msgstr "Border Colour"
 
-#: prefs.js:110
+#: prefs.js:103
 msgid "Used when the system accent color is disabled."
 msgstr "Used when the system accent colour is disabled."
 
-#: prefs.js:121
+#: prefs.js:114
+msgid "Border Thickness"
+msgstr "Border Thickness"
+
+#: prefs.js:115
+msgid "Thickness of the border in pixels"
+msgstr "Thickness of the border in pixels"
+
+#: prefs.js:128
 msgid "Border Opacity"
 msgstr "Border Opacity"
 
-#: prefs.js:122
+#: prefs.js:129
 msgid "0 (transparent) to 1 (fully opaque)"
 msgstr "0 (transparent) to 1 (fully opaque)"
 
-#: prefs.js:133
+#: prefs.js:140
 msgid "Match Window Corners"
 msgstr "Match Window Corners"
 
-#: prefs.js:134
+#: prefs.js:141
 msgid "Follow each window's own corner rounding"
 msgstr "Follow each window's own corner rounding"
 
-#: prefs.js:141
+#: prefs.js:148
 msgid "Corner Radius"
 msgstr "Corner Radius"
 
-#: prefs.js:142
-msgid "Corner rounding in pixels"
-msgstr "Corner rounding in pixels"
+#: prefs.js:149
+msgid "Used when corners aren't matched"
+msgstr "Used when corners aren't matched"
 
-#: prefs.js:160
+#: prefs.js:164
 msgid "Pinning"
 msgstr "Pinning"
 
-#: prefs.js:161
+#: prefs.js:165
 msgid "Pin or unpin the focused window"
 msgstr "Pin or unpin the focused window"
 
-#: prefs.js:165
+#: prefs.js:169
 msgid "Disabled"
 msgstr "Disabled"
 
-#: prefs.js:176
+#: prefs.js:180
 msgid "Reset to default"
 msgstr "Reset to default"
 
-#: prefs.js:183
+#: prefs.js:187
 msgid "Toggle Always on Top"
 msgstr "Toggle Always on Top"
 
-#: prefs.js:184
+#: prefs.js:188
 msgid "Click to set a new shortcut"
 msgstr "Click to set a new shortcut"
 
-#: prefs.js:193
+#: prefs.js:197
 msgid "Top Bar Button"
 msgstr "Top Bar Button"
 
-#: prefs.js:194
+#: prefs.js:198
 msgid ""
 "Click pins or unpins, middle-click toggles all workspaces, right-click opens "
 "these settings"
@@ -114,46 +114,46 @@ msgstr ""
 "Click pins or unpins, middle-click toggles all workspaces, right-click opens "
 "these settings"
 
-#: prefs.js:203
+#: prefs.js:207
 msgid "Position"
 msgstr "Position"
 
-#: prefs.js:204
+#: prefs.js:208
 msgid "Left"
 msgstr "Left"
 
-#: prefs.js:204
+#: prefs.js:208
 msgid "Center"
 msgstr "Centre"
 
-#: prefs.js:204
+#: prefs.js:208
 msgid "Right"
 msgstr "Right"
 
-#: prefs.js:213
+#: prefs.js:217
 msgid "Order"
 msgstr "Order"
 
-#: prefs.js:214
+#: prefs.js:218
 msgid "Place among the other items there; 0 is first"
 msgstr "Place among the other items there; 0 is first"
 
-#: prefs.js:222
+#: prefs.js:226
 msgid "Show on All Workspaces"
 msgstr "Show on All Workspaces"
 
-#: prefs.js:223
+#: prefs.js:227
 msgid "Pinned windows follow you across workspaces"
 msgstr "Pinned windows follow you across workspaces"
 
-#: prefs.js:236
+#: prefs.js:240
 msgid "Press a Shortcut"
 msgstr "Press a Shortcut"
 
-#: prefs.js:237
+#: prefs.js:241
 msgid "Esc to cancel, Backspace to disable"
 msgstr "Esc to cancel, Backspace to disable"
 
-#: prefs.js:243
+#: prefs.js:247
 msgid "Set Shortcut"
 msgstr "Set Shortcut"

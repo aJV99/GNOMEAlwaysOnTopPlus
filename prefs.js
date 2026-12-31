@@ -84,20 +84,6 @@ export default class AlwaysOnTopIndicatorPreferences extends ExtensionPreference
             accentRow.active = false;
         }
 
-        const thicknessRow = createSpinRow(settings, 'border-thickness', {
-            title: _('Border Thickness'),
-            subtitle: _('Thickness of the border in pixels'),
-            width_chars: 6,
-        }, {
-            lower: 1,
-            upper: 10,
-            step_increment: 1,
-            page_increment: 1,
-        });
-        // Earlier versions could save a fraction, which is drawn rounded.
-        thicknessRow.value = Math.round(thicknessRow.value);
-        group.add(thicknessRow);
-
         const colorButton = new Gtk.ColorDialogButton({
             dialog: new Gtk.ColorDialog({with_alpha: false}),
             valign: Gtk.Align.CENTER,
@@ -120,9 +106,23 @@ export default class AlwaysOnTopIndicatorPreferences extends ExtensionPreference
         colorRow.add_suffix(colorButton);
         group.add(colorRow);
         if (accentColorAvailable) {
-            settings.bind('use-accent-color', colorRow, 'visible',
+            settings.bind('use-accent-color', colorRow, 'sensitive',
                 Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
         }
+
+        const thicknessRow = createSpinRow(settings, 'border-thickness', {
+            title: _('Border Thickness'),
+            subtitle: _('Thickness of the border in pixels'),
+            width_chars: 6,
+        }, {
+            lower: 1,
+            upper: 10,
+            step_increment: 1,
+            page_increment: 1,
+        });
+        // Earlier versions could save a fraction, which is drawn rounded.
+        thicknessRow.value = Math.round(thicknessRow.value);
+        group.add(thicknessRow);
 
         group.add(createSpinRow(settings, 'border-opacity', {
             title: _('Border Opacity'),
@@ -144,9 +144,9 @@ export default class AlwaysOnTopIndicatorPreferences extends ExtensionPreference
         settings.bind('match-window-corners', matchRow, 'active',
             Gio.SettingsBindFlags.DEFAULT);
 
-        const radiusRow = createSpinRow(settings, 'corner-radius', {
+        group.add(createSpinRow(settings, 'corner-radius', {
             title: _('Corner Radius'),
-            subtitle: _('Corner rounding in pixels'),
+            subtitle: _("Used when corners aren't matched"),
             digits: 1,
             width_chars: 6,
         }, {
@@ -154,10 +154,7 @@ export default class AlwaysOnTopIndicatorPreferences extends ExtensionPreference
             upper: 20.0,
             step_increment: 0.5,
             page_increment: 2.0,
-        });
-        group.add(radiusRow);
-        settings.bind('match-window-corners', radiusRow, 'visible',
-            Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
+        }));
 
         return group;
     }

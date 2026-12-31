@@ -15,99 +15,99 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: prefs.js:45
+#: prefs.js:50
 msgid "General"
 msgstr "Общие"
 
-#: prefs.js:60
+#: prefs.js:65
 msgid "Appearance"
 msgstr "Внешний вид"
 
-#: prefs.js:61
+#: prefs.js:66
 msgid "Configure the appearance of the border"
 msgstr "Настройка внешнего вида рамки"
 
-#: prefs.js:65
+#: prefs.js:70
 msgid "Use System Accent Color"
 msgstr "Использовать системный акцентный цвет"
 
-#: prefs.js:67
+#: prefs.js:72
 msgid "Match the GNOME desktop accent color."
 msgstr "Использовать акцентный цвет рабочего стола GNOME."
 
-#: prefs.js:68
+#: prefs.js:73
 msgid "Requires GNOME 47 or newer."
 msgstr "Требуется GNOME 47 или новее."
 
-#: prefs.js:83
-msgid "Border Thickness"
-msgstr "Толщина рамки"
-
-#: prefs.js:84
-msgid "Thickness of the border in pixels"
-msgstr "Толщина рамки в пикселях"
-
-#: prefs.js:109
+#: prefs.js:102
 msgid "Border Color"
 msgstr "Цвет рамки"
 
-#: prefs.js:110
+#: prefs.js:103
 msgid "Used when the system accent color is disabled."
 msgstr "Используется, когда системный акцентный цвет отключён."
 
-#: prefs.js:121
+#: prefs.js:114
+msgid "Border Thickness"
+msgstr "Толщина рамки"
+
+#: prefs.js:115
+msgid "Thickness of the border in pixels"
+msgstr "Толщина рамки в пикселях"
+
+#: prefs.js:128
 msgid "Border Opacity"
 msgstr "Непрозрачность рамки"
 
-#: prefs.js:122
+#: prefs.js:129
 msgid "0 (transparent) to 1 (fully opaque)"
 msgstr "От 0 (прозрачная) до 1 (полностью непрозрачная)"
 
-#: prefs.js:133
+#: prefs.js:140
 msgid "Match Window Corners"
 msgstr "Повторять углы окна"
 
-#: prefs.js:134
+#: prefs.js:141
 msgid "Follow each window's own corner rounding"
 msgstr "Рамка повторяет скругление углов каждого окна"
 
-#: prefs.js:141
+#: prefs.js:148
 msgid "Corner Radius"
 msgstr "Радиус углов"
 
-#: prefs.js:142
-msgid "Corner rounding in pixels"
-msgstr "Скругление углов в пикселях"
+#: prefs.js:149
+msgid "Used when corners aren't matched"
+msgstr "Используется, когда углы не повторяются"
 
-#: prefs.js:160
+#: prefs.js:164
 msgid "Pinning"
 msgstr "Закрепление"
 
-#: prefs.js:161
+#: prefs.js:165
 msgid "Pin or unpin the focused window"
 msgstr "Закрепить или открепить активное окно"
 
-#: prefs.js:165
+#: prefs.js:169
 msgid "Disabled"
 msgstr "Выключено"
 
-#: prefs.js:176
+#: prefs.js:180
 msgid "Reset to default"
 msgstr "Сбросить на значение по умолчанию"
 
-#: prefs.js:183
+#: prefs.js:187
 msgid "Toggle Always on Top"
 msgstr "Переключить «Всегда сверху»"
 
-#: prefs.js:184
+#: prefs.js:188
 msgid "Click to set a new shortcut"
 msgstr "Нажмите, чтобы задать новую комбинацию клавиш"
 
-#: prefs.js:193
+#: prefs.js:197
 msgid "Top Bar Button"
 msgstr "Кнопка на верхней панели"
 
-#: prefs.js:194
+#: prefs.js:198
 msgid ""
 "Click pins or unpins, middle-click toggles all workspaces, right-click opens "
 "these settings"
@@ -115,46 +115,46 @@ msgstr ""
 "Щелчок закрепляет или открепляет окно, щелчок средней кнопкой переключает "
 "показ на всех рабочих столах, щелчок правой кнопкой открывает эти настройки"
 
-#: prefs.js:203
+#: prefs.js:207
 msgid "Position"
 msgstr "Расположение"
 
-#: prefs.js:204
+#: prefs.js:208
 msgid "Left"
 msgstr "Слева"
 
-#: prefs.js:204
+#: prefs.js:208
 msgid "Center"
 msgstr "По центру"
 
-#: prefs.js:204
+#: prefs.js:208
 msgid "Right"
 msgstr "Справа"
 
-#: prefs.js:213
+#: prefs.js:217
 msgid "Order"
 msgstr "Порядок"
 
-#: prefs.js:214
+#: prefs.js:218
 msgid "Place among the other items there; 0 is first"
 msgstr "Место среди других элементов этой области; 0 — первое"
 
-#: prefs.js:222
+#: prefs.js:226
 msgid "Show on All Workspaces"
 msgstr "Показывать на всех рабочих столах"
 
-#: prefs.js:223
+#: prefs.js:227
 msgid "Pinned windows follow you across workspaces"
 msgstr "Закреплённые окна следуют за вами по рабочим столам"
 
-#: prefs.js:236
+#: prefs.js:240
 msgid "Press a Shortcut"
 msgstr "Нажмите комбинацию клавиш"
 
-#: prefs.js:237
+#: prefs.js:241
 msgid "Esc to cancel, Backspace to disable"
 msgstr "Esc — отмена, Backspace — отключить"
 
-#: prefs.js:243
+#: prefs.js:247
 msgid "Set Shortcut"
 msgstr "Установить комбинацию клавиш"

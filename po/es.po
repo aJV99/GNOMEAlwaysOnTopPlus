@@ -15,99 +15,99 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: prefs.js:45
+#: prefs.js:50
 msgid "General"
 msgstr "General"
 
-#: prefs.js:60
+#: prefs.js:65
 msgid "Appearance"
 msgstr "Apariencia"
 
-#: prefs.js:61
+#: prefs.js:66
 msgid "Configure the appearance of the border"
 msgstr "Configurar la apariencia del borde"
 
-#: prefs.js:65
+#: prefs.js:70
 msgid "Use System Accent Color"
 msgstr "Usar el color de resaltado del sistema"
 
-#: prefs.js:67
+#: prefs.js:72
 msgid "Match the GNOME desktop accent color."
 msgstr "Usa el color de resaltado del escritorio GNOME."
 
-#: prefs.js:68
+#: prefs.js:73
 msgid "Requires GNOME 47 or newer."
 msgstr "Requiere GNOME 47 o posterior."
 
-#: prefs.js:83
-msgid "Border Thickness"
-msgstr "Grosor del borde"
-
-#: prefs.js:84
-msgid "Thickness of the border in pixels"
-msgstr "Grosor del borde en píxeles"
-
-#: prefs.js:109
+#: prefs.js:102
 msgid "Border Color"
 msgstr "Color del borde"
 
-#: prefs.js:110
+#: prefs.js:103
 msgid "Used when the system accent color is disabled."
 msgstr "Se usa cuando el color de resaltado del sistema está desactivado."
 
-#: prefs.js:121
+#: prefs.js:114
+msgid "Border Thickness"
+msgstr "Grosor del borde"
+
+#: prefs.js:115
+msgid "Thickness of the border in pixels"
+msgstr "Grosor del borde en píxeles"
+
+#: prefs.js:128
 msgid "Border Opacity"
 msgstr "Opacidad del borde"
 
-#: prefs.js:122
+#: prefs.js:129
 msgid "0 (transparent) to 1 (fully opaque)"
 msgstr "De 0 (transparente) a 1 (totalmente opaco)"
 
-#: prefs.js:133
+#: prefs.js:140
 msgid "Match Window Corners"
 msgstr "Ajustar a las esquinas de la ventana"
 
-#: prefs.js:134
+#: prefs.js:141
 msgid "Follow each window's own corner rounding"
 msgstr "Sigue el redondeo de las esquinas de cada ventana"
 
-#: prefs.js:141
+#: prefs.js:148
 msgid "Corner Radius"
 msgstr "Radio de las esquinas"
 
-#: prefs.js:142
-msgid "Corner rounding in pixels"
-msgstr "Redondeo de las esquinas en píxeles"
+#: prefs.js:149
+msgid "Used when corners aren't matched"
+msgstr "Se usa cuando no se ajusta a las esquinas"
 
-#: prefs.js:160
+#: prefs.js:164
 msgid "Pinning"
 msgstr "Fijar ventanas"
 
-#: prefs.js:161
+#: prefs.js:165
 msgid "Pin or unpin the focused window"
 msgstr "Fijar o dejar de fijar la ventana activa"
 
-#: prefs.js:165
+#: prefs.js:169
 msgid "Disabled"
 msgstr "Desactivado"
 
-#: prefs.js:176
+#: prefs.js:180
 msgid "Reset to default"
 msgstr "Restablecer el valor predeterminado"
 
-#: prefs.js:183
+#: prefs.js:187
 msgid "Toggle Always on Top"
 msgstr "Activar o desactivar «Siempre encima»"
 
-#: prefs.js:184
+#: prefs.js:188
 msgid "Click to set a new shortcut"
 msgstr "Pulse para establecer un atajo nuevo"
 
-#: prefs.js:193
+#: prefs.js:197
 msgid "Top Bar Button"
 msgstr "Botón de la barra superior"
 
-#: prefs.js:194
+#: prefs.js:198
 msgid ""
 "Click pins or unpins, middle-click toggles all workspaces, right-click opens "
 "these settings"
@@ -115,46 +115,46 @@ msgstr ""
 "Pulsar fija o deja de fijar; la pulsación central alterna entre todas las "
 "áreas de trabajo; la pulsación derecha abre esta configuración"
 
-#: prefs.js:203
+#: prefs.js:207
 msgid "Position"
 msgstr "Posición"
 
-#: prefs.js:204
+#: prefs.js:208
 msgid "Left"
 msgstr "Izquierda"
 
-#: prefs.js:204
+#: prefs.js:208
 msgid "Center"
 msgstr "Centro"
 
-#: prefs.js:204
+#: prefs.js:208
 msgid "Right"
 msgstr "Derecha"
 
-#: prefs.js:213
+#: prefs.js:217
 msgid "Order"
 msgstr "Orden"
 
-#: prefs.js:214
+#: prefs.js:218
 msgid "Place among the other items there; 0 is first"
 msgstr "Lugar entre los demás elementos de esa zona; 0 es el primero"
 
-#: prefs.js:222
+#: prefs.js:226
 msgid "Show on All Workspaces"
 msgstr "Mostrar en todas las áreas de trabajo"
 
-#: prefs.js:223
+#: prefs.js:227
 msgid "Pinned windows follow you across workspaces"
 msgstr "Las ventanas fijadas le siguen por las áreas de trabajo"
 
-#: prefs.js:236
+#: prefs.js:240
 msgid "Press a Shortcut"
 msgstr "Pulse un atajo"
 
-#: prefs.js:237
+#: prefs.js:241
 msgid "Esc to cancel, Backspace to disable"
 msgstr "Esc para cancelar, Retroceso para desactivar"
 
-#: prefs.js:243
+#: prefs.js:247
 msgid "Set Shortcut"
 msgstr "Establecer atajo"

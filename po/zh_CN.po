@@ -15,145 +15,145 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: prefs.js:45
+#: prefs.js:50
 msgid "General"
 msgstr "常规"
 
-#: prefs.js:60
+#: prefs.js:65
 msgid "Appearance"
 msgstr "外观"
 
-#: prefs.js:61
+#: prefs.js:66
 msgid "Configure the appearance of the border"
 msgstr "配置边框的外观"
 
-#: prefs.js:65
+#: prefs.js:70
 msgid "Use System Accent Color"
 msgstr "使用系统强调色"
 
-#: prefs.js:67
+#: prefs.js:72
 msgid "Match the GNOME desktop accent color."
 msgstr "与 GNOME 桌面的强调色保持一致。"
 
-#: prefs.js:68
+#: prefs.js:73
 msgid "Requires GNOME 47 or newer."
 msgstr "需要 GNOME 47 或更高版本。"
 
-#: prefs.js:83
-msgid "Border Thickness"
-msgstr "边框粗细"
-
-#: prefs.js:84
-msgid "Thickness of the border in pixels"
-msgstr "边框粗细（像素）"
-
-#: prefs.js:109
+#: prefs.js:102
 msgid "Border Color"
 msgstr "边框颜色"
 
-#: prefs.js:110
+#: prefs.js:103
 msgid "Used when the system accent color is disabled."
 msgstr "未使用系统强调色时采用。"
 
-#: prefs.js:121
+#: prefs.js:114
+msgid "Border Thickness"
+msgstr "边框粗细"
+
+#: prefs.js:115
+msgid "Thickness of the border in pixels"
+msgstr "边框粗细（像素）"
+
+#: prefs.js:128
 msgid "Border Opacity"
 msgstr "边框不透明度"
 
-#: prefs.js:122
+#: prefs.js:129
 msgid "0 (transparent) to 1 (fully opaque)"
 msgstr "0（透明）到 1（完全不透明）"
 
-#: prefs.js:133
+#: prefs.js:140
 msgid "Match Window Corners"
 msgstr "匹配窗口圆角"
 
-#: prefs.js:134
+#: prefs.js:141
 msgid "Follow each window's own corner rounding"
 msgstr "跟随每个窗口自身的圆角大小"
 
-#: prefs.js:141
+#: prefs.js:148
 msgid "Corner Radius"
 msgstr "圆角半径"
 
-#: prefs.js:142
-msgid "Corner rounding in pixels"
-msgstr "圆角大小（像素）"
+#: prefs.js:149
+msgid "Used when corners aren't matched"
+msgstr "未匹配圆角时采用"
 
-#: prefs.js:160
+#: prefs.js:164
 msgid "Pinning"
 msgstr "窗口置顶"
 
-#: prefs.js:161
+#: prefs.js:165
 msgid "Pin or unpin the focused window"
 msgstr "置顶或取消置顶当前聚焦的窗口"
 
-#: prefs.js:165
+#: prefs.js:169
 msgid "Disabled"
 msgstr "已禁用"
 
-#: prefs.js:176
+#: prefs.js:180
 msgid "Reset to default"
 msgstr "重置为默认值"
 
-#: prefs.js:183
+#: prefs.js:187
 msgid "Toggle Always on Top"
 msgstr "切换“置顶”"
 
-#: prefs.js:184
+#: prefs.js:188
 msgid "Click to set a new shortcut"
 msgstr "点击以设置新的快捷键"
 
-#: prefs.js:193
+#: prefs.js:197
 msgid "Top Bar Button"
 msgstr "顶栏按钮"
 
-#: prefs.js:194
+#: prefs.js:198
 msgid ""
 "Click pins or unpins, middle-click toggles all workspaces, right-click opens "
 "these settings"
 msgstr ""
 "左键点击置顶或取消置顶，中键点击切换是否显示在所有工作区，右键点击打开此设置"
 
-#: prefs.js:203
+#: prefs.js:207
 msgid "Position"
 msgstr "位置"
 
-#: prefs.js:204
+#: prefs.js:208
 msgid "Left"
 msgstr "左侧"
 
-#: prefs.js:204
+#: prefs.js:208
 msgid "Center"
 msgstr "中间"
 
-#: prefs.js:204
+#: prefs.js:208
 msgid "Right"
 msgstr "右侧"
 
-#: prefs.js:213
+#: prefs.js:217
 msgid "Order"
 msgstr "顺序"
 
-#: prefs.js:214
+#: prefs.js:218
 msgid "Place among the other items there; 0 is first"
 msgstr "在该区域其他项目中的位置；0 为最前"
 
-#: prefs.js:222
+#: prefs.js:226
 msgid "Show on All Workspaces"
 msgstr "显示在所有工作区"
 
-#: prefs.js:223
+#: prefs.js:227
 msgid "Pinned windows follow you across workspaces"
 msgstr "置顶的窗口会跟随您到各个工作区"
 
-#: prefs.js:236
+#: prefs.js:240
 msgid "Press a Shortcut"
 msgstr "按下快捷键"
 
-#: prefs.js:237
+#: prefs.js:241
 msgid "Esc to cancel, Backspace to disable"
 msgstr "按 Esc 取消，按 Backspace 禁用"
 
-#: prefs.js:243
+#: prefs.js:247
 msgid "Set Shortcut"
 msgstr "设置快捷键"
