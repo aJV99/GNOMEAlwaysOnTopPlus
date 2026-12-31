@@ -3,7 +3,7 @@ DOMAIN         := $(UUID)
 EXTENSIONS_DIR := $(HOME)/.local/share/gnome-shell/extensions
 INSTALL_DIR    := $(EXTENSIONS_DIR)/$(UUID)
 
-SOURCES := extension.js prefs.js metadata.json stylesheet.css icons
+SOURCES := extension.js prefs.js metadata.json icons shell
 SCHEMA_SRC := $(wildcard schemas/*.gschema.xml)
 SCHEMA_COMPILED := schemas/gschemas.compiled
 
@@ -48,6 +48,7 @@ pack: schemas
 	gnome-extensions pack --force \
 		--extra-source=LICENSE \
 		--extra-source=icons \
+		--extra-source=shell \
 		.
 
 install: schemas translations

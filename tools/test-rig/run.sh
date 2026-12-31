@@ -56,7 +56,7 @@ for v in "${versions[@]}"; do
     run=$out_root/f$v
     rm -rf -- "$run"
     mkdir -p "$run/rig"
-    cp -r "$here/in-container.sh" "$here/window.js" "$here/driver" "$run/rig/"
+    cp -r "$here/in-container.sh" "$here/window.js" "$here/corners.js" "$here/driver" "$run/rig/"
     cp "$zip" "$run/rig/extension.zip"
 
     echo "Testing on Fedora $v"
